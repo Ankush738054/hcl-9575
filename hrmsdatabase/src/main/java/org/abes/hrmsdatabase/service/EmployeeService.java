@@ -28,7 +28,7 @@ public class EmployeeService {
     public String updateEmployeeById(long emid){
         Employee emp = employeeRepository.findById(emid).orElse(null);
         if (emp != null){
-            Employee emp2 = new Employee(201,"Shyam","java","Developer","shyam@example.com","password123");
+            Employee emp2 = new Employee(201L,"Shyam","java","Developer","shyam@example.com","password123");
             employeeRepository.save(emp2);
         }
         return "Updated";

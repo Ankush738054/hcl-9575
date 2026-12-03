@@ -6,7 +6,7 @@ import jakarta.persistence.Id;
 @Entity
 public class Employee {
     @Id
-    private long emp_id;
+    private Long emp_id;
     private String emp_name;
     private String stack;
     private String designation;
@@ -16,11 +16,11 @@ public class Employee {
     public Employee(){
 
     }
-    public long getEmp_id() {
+    public Long getEmp_id() {
         return emp_id;
     }
 
-    public void setEmp_id(long emp_id) {
+    public void setEmp_id(Long emp_id) {
         this.emp_id = emp_id;
     }
 
@@ -64,7 +64,7 @@ public class Employee {
         this.password = password;
     }
 
-    public Employee(long emp_id, String emp_name, String stack, String designation, String email, String password) {
+    public Employee(Long emp_id, String emp_name, String stack, String designation, String email, String password) {
         this.emp_id = emp_id;
         this.emp_name = emp_name;
         this.stack = stack;

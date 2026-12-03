@@ -23,6 +23,9 @@ public class EmployeeController {
     }
     @PostMapping("/login")
     public String login(@RequestBody Employee employee) {
+        if (employee.getEmp_id() == null || employee.getPassword() == null) {
+            return "Employee ID and password are required";
+        }
         return employeeService.verification(
                 employee.getEmp_id(),
                 employee.getPassword()
