@@ -1,6 +1,8 @@
 package org.hcl.backend.controller;
 
 import jakarta.validation.Valid;
+import org.hcl.backend.dto.LoginRequest;
+import org.hcl.backend.dto.LoginResponse;
 import org.hcl.backend.dto.RegisterRequest;
 import org.hcl.backend.dto.UserResponse;
 import org.hcl.backend.service.AuthService;
@@ -23,5 +25,9 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest registerRequest){
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(registerRequest));
+    }
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest loginRequest){
+        return ResponseEntity.ok(authService.login(loginRequest));
     }
 }

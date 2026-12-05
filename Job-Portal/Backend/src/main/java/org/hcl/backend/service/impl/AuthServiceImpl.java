@@ -1,17 +1,22 @@
 package org.hcl.backend.service.impl;
 
+import org.hcl.backend.dto.LoginRequest;
+import org.hcl.backend.dto.LoginResponse;
 import org.hcl.backend.dto.RegisterRequest;
 import org.hcl.backend.dto.UserResponse;
 import org.hcl.backend.entity.User;
 import org.hcl.backend.enums.Role;
 import org.hcl.backend.exception.ConflictException;
 import org.hcl.backend.exception.ForbiddenException;
+import org.hcl.backend.exception.UnauthorizedException;
 import org.hcl.backend.mapper.UserMapper;
 import org.hcl.backend.repository.UserRepository;
 import org.hcl.backend.service.AuthService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
 
 @Service
 public class AuthServiceImpl implements AuthService {
@@ -37,5 +42,19 @@ public class AuthServiceImpl implements AuthService {
         user.setEmail(email);
         User savedUser = userRepository.save(user);
         return userMapper.toResponse(savedUser);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public LoginResponse login(LoginRequest request) {
+        String email = request.email().trim().toLowerCase();
+        User user = userRepository.findByEmail(email).orElseThrow(()-> new  UnauthorizedException("Wrong Credentials"));
+        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())){
+            throw new UnauthorizedException("Wrong Credentials");
+        }
+        if (!user.getActive()){
+            throw new UnauthorizedException("Account is Deactivated");
+        }
+        return new LoginResponse(userMapper.toResponse(user));
     }
 }
