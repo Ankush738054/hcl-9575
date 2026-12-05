@@ -6,8 +6,8 @@ import jakarta.persistence.*;
 @Table(name = "companies")
 public class Company extends BaseEntity{
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "recuriter_id",nullable = false,unique = true)
-    private User recuriter;
+    @JoinColumn(name = "recruiter_id",nullable = false,unique = true)
+    private User recruiter;
     @Column(nullable = false)
     private String name;
     private String description;
@@ -17,12 +17,12 @@ public class Company extends BaseEntity{
     public Company() {
     }
 
-    public User getRecuriter() {
-        return recuriter;
+    public User getRecruiter() {
+        return recruiter;
     }
 
-    public void setRecuriter(User recuriter) {
-        this.recuriter = recuriter;
+    public void setRecruiter(User recruiter) {
+        this.recruiter = recruiter;
     }
 
     public String getName() {
