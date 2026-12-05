@@ -69,7 +69,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleNotReadable(HttpMessageNotReadableException ex, HttpServletRequest request){
-        return buildResponse(HttpStatus.BAD_REQUEST, "invalid value", request, null);
+        return buildResponse(HttpStatus.BAD_REQUEST, "Malformed request body or invalid value", request, null);
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
