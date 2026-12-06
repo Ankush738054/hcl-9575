@@ -11,12 +11,12 @@ import org.hcl.backend.exception.ForbiddenException;
 import org.hcl.backend.exception.UnauthorizedException;
 import org.hcl.backend.mapper.UserMapper;
 import org.hcl.backend.repository.UserRepository;
+import org.hcl.backend.security.JwtUtil;
 import org.hcl.backend.service.AuthService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Optional;
 
 @Service
 public class AuthServiceImpl implements AuthService {
@@ -24,11 +24,13 @@ public class AuthServiceImpl implements AuthService {
     private final UserRepository userRepository;
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
+    private final JwtUtil jwtUtil;
 
-    public AuthServiceImpl(UserRepository userRepository, UserMapper userMapper, PasswordEncoder passwordEncoder) {
+    public AuthServiceImpl(UserRepository userRepository, UserMapper userMapper, PasswordEncoder passwordEncoder, JwtUtil jwtUtil) {
         this.userRepository = userRepository;
         this.userMapper = userMapper;
         this.passwordEncoder = passwordEncoder;
+        this.jwtUtil = jwtUtil;
     }
 
     @Override
@@ -55,6 +57,7 @@ public class AuthServiceImpl implements AuthService {
         if (!user.getActive()){
             throw new UnauthorizedException("Account is Deactivated");
         }
-        return new LoginResponse(userMapper.toResponse(user));
+        String token = jwtUtil.generateToken(user);
+        return new LoginResponse(token, userMapper.toResponse(user));
     }
 }
