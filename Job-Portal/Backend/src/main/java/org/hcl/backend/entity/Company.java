@@ -10,6 +10,7 @@ public class Company extends BaseEntity{
     private User recruiter;
     @Column(nullable = false)
     private String name;
+    @Column(length = 2000)
     private String description;
     private String website;
     private String location;
