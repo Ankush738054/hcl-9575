@@ -1,0 +1,11 @@
+package org.hcl.backend.service;
+
+import org.hcl.backend.dto.JobRequest;
+import org.hcl.backend.dto.JobResponse;
+import org.hcl.backend.entity.User;
+
+public interface JobService {
+    JobResponse createJob(String email, JobRequest request);
+    JobResponse updateJob(Long id, User recruiter, JobRequest request);
+    JobResponse closeJob(Long id, User user);
+}

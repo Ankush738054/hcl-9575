@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 import org.hcl.backend.enums.JobStatus;
 import org.hcl.backend.enums.JobType;
 
-import java.awt.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
@@ -17,10 +16,11 @@ public class Job extends BaseEntity{
     @Column(nullable = false)
     private String title;
     @Column(nullable = false,columnDefinition = "TEXT")
-    private TextArea description;
+    private String description;
     @Column(nullable = false)
     private String location;
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private JobType jobType;
     private BigDecimal salaryMin;
     private BigDecimal salaryMax;
@@ -49,11 +49,11 @@ public class Job extends BaseEntity{
         this.title = title;
     }
 
-    public TextArea getDescription() {
+    public String  getDescription() {
         return description;
     }
 
-    public void setDescription(TextArea description) {
+    public void setDescription(String description) {
         this.description = description;
     }
 
