@@ -11,8 +11,10 @@ public class CandidateProfile extends BaseEntity{
     private User user;
     private String phone;
     private String headline;
+    @Column(length = 1000)
     private String skills;
     private Integer experienceYears;
+    @Column(length = 1000)
     private String education;
 
     public CandidateProfile() {
