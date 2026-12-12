@@ -6,6 +6,6 @@ import org.hcl.backend.entity.User;
 
 public interface JobService {
     JobResponse createJob(String email, JobRequest request);
-    JobResponse updateJob(Long id, User recruiter, JobRequest request);
-    JobResponse closeJob(Long id, User user);
+    JobResponse updateJob(Long id, String email, JobRequest request);
+    JobResponse closeJob(Long id, String email);
 }

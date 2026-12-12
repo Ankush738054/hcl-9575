@@ -5,7 +5,10 @@ import org.hcl.backend.dto.JobResponse;
 import org.hcl.backend.entity.Company;
 import org.hcl.backend.entity.Job;
 import org.hcl.backend.entity.User;
+import org.hcl.backend.enums.JobStatus;
 import org.hcl.backend.exception.BadRequestException;
+import org.hcl.backend.exception.ConflictException;
+import org.hcl.backend.exception.ForbiddenException;
 import org.hcl.backend.exception.ResourceNotFoundException;
 import org.hcl.backend.mapper.JobMapper;
 import org.hcl.backend.repository.CompanyRepository;
@@ -16,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.Optional;
 
 @Service
 public class JobServiceImpl implements JobService {
@@ -60,12 +64,22 @@ public class JobServiceImpl implements JobService {
     }
 
     @Override
-    public JobResponse updateJob(Long id, User recruiter, JobRequest request) {
-        return null;
+    @Transactional
+    public JobResponse updateJob(Long id, String email, JobRequest request) {
+        Job job = jobRepository.findById(id).orElseThrow(()-> new ResourceNotFoundException("Job not found"));
+        if (!job.getCompany().getRecruiter().getEmail().equals(email)){
+            throw new ForbiddenException("You can edit only your own jobs");
+        }
+        if (job.getStatus() == JobStatus.CLOSED){
+            throw new ConflictException("Closed job cannot be edited");
+        }
+        validateSalaryRange(request);
+        jobMapper.updateEntity(job,request);
+        return jobMapper.toResponse(job);
     }
 
     @Override
-    public JobResponse closeJob(Long id, User user) {
+    public JobResponse closeJob(Long id, String email) {
         return null;
     }
 }

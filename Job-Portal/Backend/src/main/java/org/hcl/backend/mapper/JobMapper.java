@@ -40,4 +40,16 @@ public class JobMapper {
         job.setDeadline(request.deadline());
         return job;
     }
+
+    public void updateEntity(Job job, JobRequest request){
+        job.setTitle(request.title());
+        job.setDescription(request.description());
+        job.setLocation(request.location());
+        job.setJobType(request.jobType());
+        job.setSalaryMin(request.salaryMin());
+        job.setSalaryMax(request.salaryMax());
+        job.setExperienceRequired(request.experienceRequired());
+        job.setSkillsRequired(request.skillsRequired());
+        job.setDeadline(request.deadline());
+    }
 }
