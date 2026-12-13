@@ -3,9 +3,16 @@ package org.hcl.backend.controller;
 import jakarta.validation.Valid;
 import org.hcl.backend.dto.JobRequest;
 import org.hcl.backend.dto.JobResponse;
+import org.hcl.backend.dto.PageResponse;
 import org.hcl.backend.entity.Job;
+import org.hcl.backend.enums.JobStatus;
+import org.hcl.backend.enums.JobType;
 import org.hcl.backend.enums.Role;
 import org.hcl.backend.service.JobService;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -48,5 +55,10 @@ public class JobController {
     @GetMapping("/{id}")
     public ResponseEntity<JobResponse> getJob(@PathVariable Long id){
         return ResponseEntity.ok(jobService.getJobById(id));
+    }
+
+    @GetMapping
+    public ResponseEntity<PageResponse<JobResponse>> searchJobs(@RequestParam(required = false) String keyword,@RequestParam(required = false) String location,@RequestParam(required = false) JobType jobType, @PageableDefault(size = 10,sort = "createdAt", direction = Sort.Direction.DESC) @ParameterObject Pageable pageable){
+        return ResponseEntity.ok(jobService.searchJobs(keyword, location, jobType, pageable));
     }
 }
