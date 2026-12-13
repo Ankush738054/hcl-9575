@@ -1,5 +1,6 @@
 package org.hcl.backend.repository;
 
+import org.hcl.backend.entity.Company;
 import org.hcl.backend.entity.Job;
 import org.hcl.backend.enums.JobStatus;
 import org.hcl.backend.enums.JobType;
@@ -25,4 +26,6 @@ public interface JobRepository extends JpaRepository<Job, Long> {
                              @Param("jobType") JobType jobType,
                              @Param("status") JobStatus status,
                              Pageable pageable);
+
+    Page<Job> findByCompany(Company company, Pageable pageable);
 }

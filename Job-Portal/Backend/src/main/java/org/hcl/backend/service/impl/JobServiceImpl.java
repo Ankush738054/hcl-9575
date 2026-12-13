@@ -1,8 +1,6 @@
 package org.hcl.backend.service.impl;
 
-import org.hcl.backend.dto.JobRequest;
-import org.hcl.backend.dto.JobResponse;
-import org.hcl.backend.dto.PageResponse;
+import org.hcl.backend.dto.*;
 import org.hcl.backend.entity.Company;
 import org.hcl.backend.entity.Job;
 import org.hcl.backend.entity.User;
@@ -14,6 +12,7 @@ import org.hcl.backend.exception.ConflictException;
 import org.hcl.backend.exception.ForbiddenException;
 import org.hcl.backend.exception.ResourceNotFoundException;
 import org.hcl.backend.mapper.JobMapper;
+import org.hcl.backend.repository.ApplicationRepository;
 import org.hcl.backend.repository.CompanyRepository;
 import org.hcl.backend.repository.JobRepository;
 import org.hcl.backend.repository.UserRepository;
@@ -25,9 +24,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.util.HashSet;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
+import java.util.stream.Collector;
+import java.util.stream.Collectors;
 
 @Service
 public class JobServiceImpl implements JobService {
@@ -35,12 +34,14 @@ public class JobServiceImpl implements JobService {
     private final CompanyRepository companyRepository;
     private final JobMapper jobMapper;
     private final UserRepository userRepository;
+    private final ApplicationRepository applicationRepository;
 
-    public JobServiceImpl(JobRepository jobRepository, CompanyRepository companyRepository, JobMapper jobMapper, UserRepository userRepository) {
+    public JobServiceImpl(JobRepository jobRepository, CompanyRepository companyRepository, JobMapper jobMapper, UserRepository userRepository, ApplicationRepository applicationRepository) {
         this.jobRepository = jobRepository;
         this.companyRepository = companyRepository;
         this.jobMapper = jobMapper;
         this.userRepository = userRepository;
+        this.applicationRepository = applicationRepository;
     }
 
     private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("title","location","createdAt","deadline","salaryMin","salaryMax","experienceRequired");
@@ -49,7 +50,7 @@ public class JobServiceImpl implements JobService {
         pageable.getSort();
         for (Sort.Order order: pageable.getSort()){
             if (!ALLOWED_SORT_FIELDS.contains(order.getProperty())){
-                throw new BadRequestException("Invalid sort fields" + order.getProperty());
+                throw new BadRequestException("Invalid sort fields: " + order.getProperty());
             }
         }
     }
@@ -72,6 +73,12 @@ public class JobServiceImpl implements JobService {
             return null;
         }
         return value.trim();
+    }
+    private Map<Long, Long> getApplicationCounts(List<Long> ids){
+        if (ids.isEmpty()){
+            return Map.of();
+        }
+        return applicationRepository.countByJobIds(ids).stream().collect(Collectors.toMap(jobApplicationCount -> jobApplicationCount.jobId(), jobApplicationCount -> jobApplicationCount.count()));
     }
 
     @Override
@@ -133,6 +140,20 @@ public class JobServiceImpl implements JobService {
         String normalizedLocation = normalize(location);
         Page<Job> jobs = jobRepository.searchOpenJobs(normalizedKeyword,normalizedLocation,jobType,JobStatus.OPEN,pageable);
         Page<JobResponse> jobResponses = jobs.map(job -> jobMapper.toResponse(job));
+        return PageResponse.from(jobResponses);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<RecruiterJobResponse> getRecruiterJobs(String email, Pageable pageable) {
+        validateSort(pageable);
+        User user = findUserByEmail(email);
+        Company company = companyRepository.findByRecruiter(user)
+                .orElseThrow(() -> new ResourceNotFoundException("Company not found for this recruiter"));
+        Page<Job> jobs = jobRepository.findByCompany(company,pageable);
+        List<Long> ids = jobs.getContent().stream().map(job -> job.getId()).toList();
+        Map<Long, Long> counts = getApplicationCounts(ids);
+        Page<RecruiterJobResponse> jobResponses = jobs.map(job -> new RecruiterJobResponse(jobMapper.toResponse(job), counts.getOrDefault(job.getId(),0L)));
         return PageResponse.from(jobResponses);
     }
 }
