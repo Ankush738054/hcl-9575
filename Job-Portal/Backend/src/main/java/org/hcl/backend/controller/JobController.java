@@ -3,6 +3,7 @@ package org.hcl.backend.controller;
 import jakarta.validation.Valid;
 import org.hcl.backend.dto.JobRequest;
 import org.hcl.backend.dto.JobResponse;
+import org.hcl.backend.entity.Job;
 import org.hcl.backend.enums.Role;
 import org.hcl.backend.service.JobService;
 import org.springframework.http.HttpStatus;
@@ -42,5 +43,10 @@ public class JobController {
         String email = authentication.getName();
         Role role = extractRole(authentication);
         return ResponseEntity.ok(jobService.closeJob(id, email, role));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<JobResponse> getJob(@PathVariable Long id){
+        return ResponseEntity.ok(jobService.getJobById(id));
     }
 }

@@ -94,4 +94,11 @@ public class JobServiceImpl implements JobService {
         job.setStatus(JobStatus.CLOSED);
         return jobMapper.toResponse(job);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public JobResponse getJobById(Long id) {
+        Job job = jobRepository.findById(id).orElseThrow(()-> new ResourceNotFoundException("Job not found"));
+        return jobMapper.toResponse(job);
+    }
 }

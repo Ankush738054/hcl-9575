@@ -9,4 +9,5 @@ public interface JobService {
     JobResponse createJob(String email, JobRequest request);
     JobResponse updateJob(Long id, String email, JobRequest request);
     JobResponse closeJob(Long id, String email, Role role);
+    JobResponse getJobById(Long id);
 }
