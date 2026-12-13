@@ -6,6 +6,7 @@ import org.hcl.backend.entity.Company;
 import org.hcl.backend.entity.Job;
 import org.hcl.backend.entity.User;
 import org.hcl.backend.enums.JobStatus;
+import org.hcl.backend.enums.Role;
 import org.hcl.backend.exception.BadRequestException;
 import org.hcl.backend.exception.ConflictException;
 import org.hcl.backend.exception.ForbiddenException;
@@ -68,7 +69,7 @@ public class JobServiceImpl implements JobService {
     public JobResponse updateJob(Long id, String email, JobRequest request) {
         Job job = jobRepository.findById(id).orElseThrow(()-> new ResourceNotFoundException("Job not found"));
         if (!job.getCompany().getRecruiter().getEmail().equals(email)){
-            throw new ForbiddenException("You can edit only your own jobs");
+            throw new ForbiddenException("You can Modify only your own jobs");
         }
         if (job.getStatus() == JobStatus.CLOSED){
             throw new ConflictException("Closed job cannot be edited");
@@ -79,7 +80,18 @@ public class JobServiceImpl implements JobService {
     }
 
     @Override
-    public JobResponse closeJob(Long id, String email) {
-        return null;
+    @Transactional
+    public JobResponse closeJob(Long id, String email, Role role) {
+        Job job = jobRepository.findById(id).orElseThrow(()-> new ResourceNotFoundException("Job not found"));
+        if (role != Role.ADMIN){
+            if (!job.getCompany().getRecruiter().getEmail().equals(email)){
+                throw new ForbiddenException("You can modify only your own jobs");
+            }
+        }
+        if (job.getStatus() == JobStatus.CLOSED){
+            throw new ConflictException("Job is already closed");
+        }
+        job.setStatus(JobStatus.CLOSED);
+        return jobMapper.toResponse(job);
     }
 }
