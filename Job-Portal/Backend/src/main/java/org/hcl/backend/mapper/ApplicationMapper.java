@@ -2,6 +2,7 @@ package org.hcl.backend.mapper;
 
 import org.hcl.backend.dto.ApplicationRequest;
 import org.hcl.backend.dto.ApplicationResponse;
+import org.hcl.backend.dto.RecruiterApplicantResponse;
 import org.hcl.backend.entity.Application;
 import org.hcl.backend.entity.Job;
 import org.hcl.backend.entity.User;
@@ -24,6 +25,17 @@ public class ApplicationMapper {
                 application.getJob().getCompany().getName(),
                 application.getStatus(),
                 application.getCoverNote(),
+                application.getAppliedAt()
+        );
+    }
+    public RecruiterApplicantResponse toApplicantResponse(Application application){
+        return new RecruiterApplicantResponse(
+                application.getId(),
+                application.getCandidate().getFullName(),
+                application.getCandidate().getEmail(),
+                application.getStatus(),
+                application.getCoverNote(),
+                application.getRecruiterNote(),
                 application.getAppliedAt()
         );
     }

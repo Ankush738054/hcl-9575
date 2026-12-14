@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import org.hcl.backend.dto.ApplicationRequest;
 import org.hcl.backend.dto.ApplicationResponse;
 import org.hcl.backend.dto.PageResponse;
+import org.hcl.backend.dto.RecruiterApplicantResponse;
 import org.hcl.backend.service.ApplicationService;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
@@ -40,5 +41,11 @@ public class ApplicationController {
     public ResponseEntity<ApplicationResponse> withdrawApplication(@PathVariable Long id, Authentication authentication){
         String email = authentication.getName();
         return ResponseEntity.ok(applicationService.withdraw(id, email));
+    }
+
+    @GetMapping("/jobs/{jobId}/applications")
+    public ResponseEntity<PageResponse<RecruiterApplicantResponse>> getApplicants(@PathVariable Long jobId, Authentication authentication, @ParameterObject @PageableDefault(size = 10, sort = "appliedAt", direction = Sort.Direction.DESC) Pageable pageable){
+        String email = authentication.getName();
+        return ResponseEntity.ok(applicationService.getApplicantForJob(jobId,email,pageable));
     }
 }

@@ -3,6 +3,7 @@ package org.hcl.backend.service.impl;
 import org.hcl.backend.dto.ApplicationRequest;
 import org.hcl.backend.dto.ApplicationResponse;
 import org.hcl.backend.dto.PageResponse;
+import org.hcl.backend.dto.RecruiterApplicantResponse;
 import org.hcl.backend.entity.Application;
 import org.hcl.backend.entity.Job;
 import org.hcl.backend.entity.User;
@@ -102,5 +103,19 @@ public class ApplicationServiceImpl implements ApplicationService {
         application.setStatus(ApplicationStatus.WITHDRAWN);
         Application saved = applicationRepository.save(application);
         return applicationMapper.toResponse(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<RecruiterApplicantResponse> getApplicantForJob(Long jobId, String email, Pageable pageable) {
+        validateSort(pageable);
+        User user = findUserByEmail(email);
+        Job job = jobRepository.findById(jobId).orElseThrow(()-> new ResourceNotFoundException("Job not found"));
+        if (!job.getCompany().getRecruiter().getId().equals(user.getId())){
+            throw new ForbiddenException("You are not the owner of this job");
+        }
+        Page<Application> applications = applicationRepository.findByJobId(jobId, pageable);
+        Page<RecruiterApplicantResponse> applicationResponses = applications.map(application -> applicationMapper.toApplicantResponse(application));
+        return PageResponse.from(applicationResponses);
     }
 }
