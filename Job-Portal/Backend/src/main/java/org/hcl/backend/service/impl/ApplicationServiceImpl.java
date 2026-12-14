@@ -1,0 +1,89 @@
+package org.hcl.backend.service.impl;
+
+import org.hcl.backend.dto.ApplicationRequest;
+import org.hcl.backend.dto.ApplicationResponse;
+import org.hcl.backend.dto.PageResponse;
+import org.hcl.backend.entity.Application;
+import org.hcl.backend.entity.Job;
+import org.hcl.backend.entity.User;
+import org.hcl.backend.enums.ApplicationStatus;
+import org.hcl.backend.enums.JobStatus;
+import org.hcl.backend.exception.BadRequestException;
+import org.hcl.backend.exception.ConflictException;
+import org.hcl.backend.exception.ResourceNotFoundException;
+import org.hcl.backend.mapper.ApplicationMapper;
+import org.hcl.backend.repository.ApplicationRepository;
+import org.hcl.backend.repository.JobRepository;
+import org.hcl.backend.repository.UserRepository;
+import org.hcl.backend.service.ApplicationService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Set;
+
+@Service
+public class ApplicationServiceImpl implements ApplicationService {
+    private final ApplicationRepository applicationRepository;
+    private final JobRepository jobRepository;
+    private final UserRepository userRepository;
+    private final ApplicationMapper applicationMapper;
+
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("appliedAt","status");
+
+    public ApplicationServiceImpl(ApplicationRepository applicationRepository, JobRepository jobRepository, UserRepository userRepository, ApplicationMapper applicationMapper) {
+        this.applicationRepository = applicationRepository;
+        this.jobRepository = jobRepository;
+        this.userRepository = userRepository;
+        this.applicationMapper = applicationMapper;
+    }
+
+    private User findUserByEmail(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("User does not exist"));
+    }
+
+
+    private void validateSort(Pageable pageable){
+        for (Sort.Order order: pageable.getSort()){
+            if (!ALLOWED_SORT_FIELDS.contains(order.getProperty())){
+                throw new BadRequestException("Invalid sort field: " + order.getProperty());
+            }
+        }
+    }
+
+    @Override
+    @Transactional
+    public ApplicationResponse apply(Long jobId, String email, ApplicationRequest request) {
+        User user = findUserByEmail(email);
+        Job job = jobRepository.findById(jobId).orElseThrow(()-> new ResourceNotFoundException("Job not found"));
+        if (job.getStatus() != JobStatus.OPEN){
+            throw new ConflictException("Job is closed");
+        }
+        if (job.getDeadline() != null && job.getDeadline().isBefore(LocalDate.now())){
+            throw new ConflictException("Application deadline has passed");
+        }
+        if (applicationRepository.existsByJobIdAndCandidateId(jobId, user.getId())){
+            throw new ConflictException("You have already applied to this job");
+        }
+        Application application = applicationMapper.toEntity(job, user, request);
+        application.setStatus(ApplicationStatus.APPLIED);
+        application.setAppliedAt(LocalDateTime.now());
+        Application saved = applicationRepository.save(application);
+        return applicationMapper.toResponse(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<ApplicationResponse> getMyApplications(String email, Pageable pageable) {
+        validateSort(pageable);
+        User user = findUserByEmail(email);
+        Page<Application> applications = applicationRepository.findByCandidateId(user.getId(), pageable);
+        Page<ApplicationResponse> applicationResponses = applications.map(application -> applicationMapper.toResponse(application));
+        return PageResponse.from(applicationResponses);
+    }
+}

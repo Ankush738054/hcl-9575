@@ -4,6 +4,9 @@ import org.hcl.backend.dto.JobApplicationCount;
 import org.hcl.backend.entity.Application;
 import org.hcl.backend.entity.Job;
 import org.hcl.backend.entity.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -20,4 +23,7 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
         """)
     List<JobApplicationCount> countByJobIds(@Param("jobIds") List<Long> jobIds);
     boolean existsByJobAndCandidate(Job job, User candidate);
+    boolean existsByJobIdAndCandidateId(Long jobId, Long candidateId);
+    @EntityGraph(attributePaths = {"job", "job.company"})
+    Page<Application> findByCandidateId(Long candidateId, Pageable pageable);
 }
