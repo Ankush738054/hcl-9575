@@ -1,5 +1,6 @@
 package org.hcl.backend.mapper;
 
+import org.hcl.backend.dto.AdminUserResponse;
 import org.hcl.backend.dto.RegisterRequest;
 import org.hcl.backend.dto.UserResponse;
 import org.hcl.backend.entity.User;
@@ -25,5 +26,16 @@ public class UserMapper {
         user.setPasswordHash(passwordHash);
         user.setActive(true);
         return user;
+    }
+
+    public AdminUserResponse toAdminResponse(User user){
+        return new AdminUserResponse(
+                user.getId(),
+                user.getFullName(),
+                user.getEmail(),
+                user.getRole(),
+                user.getActive(),
+                user.getCreatedAt()
+        );
     }
 }
