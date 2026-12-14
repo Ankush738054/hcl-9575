@@ -8,4 +8,5 @@ import org.springframework.data.domain.Pageable;
 public interface ApplicationService {
     ApplicationResponse apply(Long jobId, String email, ApplicationRequest request);
     PageResponse<ApplicationResponse> getMyApplications(String email, Pageable pageable);
+    ApplicationResponse withdraw(Long id, String email);
 }

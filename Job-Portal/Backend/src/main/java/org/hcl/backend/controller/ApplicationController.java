@@ -35,4 +35,10 @@ public class ApplicationController {
         String email = authentication.getName();
         return ResponseEntity.ok(applicationService.getMyApplications(email,pageable));
     }
+
+    @PatchMapping("/application/{id}/withdraw")
+    public ResponseEntity<ApplicationResponse> withdrawApplication(@PathVariable Long id, Authentication authentication){
+        String email = authentication.getName();
+        return ResponseEntity.ok(applicationService.withdraw(id, email));
+    }
 }

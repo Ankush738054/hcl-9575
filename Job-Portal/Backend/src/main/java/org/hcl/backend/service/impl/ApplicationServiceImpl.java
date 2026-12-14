@@ -10,6 +10,7 @@ import org.hcl.backend.enums.ApplicationStatus;
 import org.hcl.backend.enums.JobStatus;
 import org.hcl.backend.exception.BadRequestException;
 import org.hcl.backend.exception.ConflictException;
+import org.hcl.backend.exception.ForbiddenException;
 import org.hcl.backend.exception.ResourceNotFoundException;
 import org.hcl.backend.mapper.ApplicationMapper;
 import org.hcl.backend.repository.ApplicationRepository;
@@ -85,5 +86,21 @@ public class ApplicationServiceImpl implements ApplicationService {
         Page<Application> applications = applicationRepository.findByCandidateId(user.getId(), pageable);
         Page<ApplicationResponse> applicationResponses = applications.map(application -> applicationMapper.toResponse(application));
         return PageResponse.from(applicationResponses);
+    }
+
+    @Override
+    @Transactional
+    public ApplicationResponse withdraw(Long id, String email) {
+        User user = findUserByEmail(email);
+        Application application = applicationRepository.findById(id).orElseThrow(()->new ResourceNotFoundException("Application not found"));
+        if (!application.getCandidate().getId().equals(user.getId())){
+            throw new ForbiddenException("You are not the owner of the application");
+        }
+        if (!application.getStatus().canTransitionTo(ApplicationStatus.WITHDRAWN)){
+            throw new ConflictException("Application already withdrawn");
+        }
+        application.setStatus(ApplicationStatus.WITHDRAWN);
+        Application saved = applicationRepository.save(application);
+        return applicationMapper.toResponse(saved);
     }
 }
