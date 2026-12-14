@@ -1,10 +1,7 @@
 package org.hcl.backend.controller;
 
 import jakarta.validation.Valid;
-import org.hcl.backend.dto.ApplicationRequest;
-import org.hcl.backend.dto.ApplicationResponse;
-import org.hcl.backend.dto.PageResponse;
-import org.hcl.backend.dto.RecruiterApplicantResponse;
+import org.hcl.backend.dto.*;
 import org.hcl.backend.service.ApplicationService;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
@@ -47,5 +44,11 @@ public class ApplicationController {
     public ResponseEntity<PageResponse<RecruiterApplicantResponse>> getApplicants(@PathVariable Long jobId, Authentication authentication, @ParameterObject @PageableDefault(size = 10, sort = "appliedAt", direction = Sort.Direction.DESC) Pageable pageable){
         String email = authentication.getName();
         return ResponseEntity.ok(applicationService.getApplicantForJob(jobId,email,pageable));
+    }
+
+    @PatchMapping("/applications/{id}/status")
+    public ResponseEntity<RecruiterApplicantResponse> updateStatus(@PathVariable Long id, @Valid @RequestBody StatusUpdateRequest request, Authentication authentication){
+        String email = authentication.getName();
+        return ResponseEntity.ok(applicationService.updateStatus(id,email,request));
     }
 }

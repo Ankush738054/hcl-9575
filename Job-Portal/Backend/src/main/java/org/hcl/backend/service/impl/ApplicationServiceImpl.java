@@ -1,9 +1,6 @@
 package org.hcl.backend.service.impl;
 
-import org.hcl.backend.dto.ApplicationRequest;
-import org.hcl.backend.dto.ApplicationResponse;
-import org.hcl.backend.dto.PageResponse;
-import org.hcl.backend.dto.RecruiterApplicantResponse;
+import org.hcl.backend.dto.*;
 import org.hcl.backend.entity.Application;
 import org.hcl.backend.entity.Job;
 import org.hcl.backend.entity.User;
@@ -117,5 +114,27 @@ public class ApplicationServiceImpl implements ApplicationService {
         Page<Application> applications = applicationRepository.findByJobId(jobId, pageable);
         Page<RecruiterApplicantResponse> applicationResponses = applications.map(application -> applicationMapper.toApplicantResponse(application));
         return PageResponse.from(applicationResponses);
+    }
+
+    @Override
+    public RecruiterApplicantResponse updateStatus(Long id, String email, StatusUpdateRequest request) {
+        User user = findUserByEmail(email);
+        Application application = applicationRepository.findById(id).orElseThrow(()-> new ResourceNotFoundException("Application not found"));
+        if (!application.getJob().getCompany().getRecruiter().getId().equals(user.getId())){
+            throw new ForbiddenException("You are not the owner of this application");
+        }
+        ApplicationStatus newStatus = request.status();
+        if (newStatus == ApplicationStatus.WITHDRAWN){
+            throw new ConflictException("Only the candidate can withdraw an application");
+        }
+        if (!application.getStatus().canTransitionTo(newStatus)){
+            throw new ConflictException("Cannot change status from " + application.getStatus() + " to " + newStatus);
+        }
+        application.setStatus(newStatus);
+        if (!request.recruiterNote().isBlank()){
+            application.setRecruiterNote(request.recruiterNote());
+        }
+        Application saved = applicationRepository.save(application);
+        return applicationMapper.toApplicantResponse(saved);
     }
 }
