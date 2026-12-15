@@ -1,6 +1,7 @@
 package org.hcl.backend.controller;
 
 import jakarta.validation.Valid;
+import org.hcl.backend.dto.AdminStatsResponse;
 import org.hcl.backend.dto.AdminUserResponse;
 import org.hcl.backend.dto.PageResponse;
 import org.hcl.backend.dto.UserStatusRequest;
@@ -32,5 +33,10 @@ public class AdminController {
     ResponseEntity<AdminUserResponse> updateUserStatus(@PathVariable Long id, @Valid @RequestBody UserStatusRequest request, Authentication authentication){
         String email = authentication.getName();
         return ResponseEntity.ok(adminService.updateUserStatus(id,email,request));
+    }
+
+    @GetMapping("/stats")
+    ResponseEntity<AdminStatsResponse> getStats(){
+        return ResponseEntity.ok(adminService.getStats());
     }
 }

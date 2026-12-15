@@ -28,4 +28,5 @@ public interface JobRepository extends JpaRepository<Job, Long> {
                              Pageable pageable);
 
     Page<Job> findByCompany(Company company, Pageable pageable);
+    long countByStatus(JobStatus status);
 }

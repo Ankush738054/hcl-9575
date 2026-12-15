@@ -22,4 +22,5 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Page<User> searchUsers(@Param("role") Role role,
                            @Param("active") Boolean active,
                            Pageable pageable);
+    long countByRole(Role role);
 }
