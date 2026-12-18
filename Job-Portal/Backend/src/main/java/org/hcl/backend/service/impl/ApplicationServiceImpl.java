@@ -95,7 +95,11 @@ public class ApplicationServiceImpl implements ApplicationService {
             throw new ForbiddenException("You are not the owner of the application");
         }
         if (!application.getStatus().canTransitionTo(ApplicationStatus.WITHDRAWN)){
-            throw new ConflictException("Application already withdrawn");
+            if (application.getStatus() == ApplicationStatus.WITHDRAWN) {
+                throw new ConflictException("Application already withdrawn");
+            }
+            throw new ConflictException(
+                    "Application in status " + application.getStatus() + " cannot be withdrawn");
         }
         application.setStatus(ApplicationStatus.WITHDRAWN);
         Application saved = applicationRepository.save(application);

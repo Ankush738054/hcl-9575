@@ -203,7 +203,8 @@ class ApplicationServiceImplTest {
         when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
 
         assertThatThrownBy(() -> applicationService.withdraw(100L, "candidate@example.com"))
-                .isInstanceOf(ConflictException.class);
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("already withdrawn");
     }
 
     @Test
@@ -217,7 +218,8 @@ class ApplicationServiceImplTest {
         when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
 
         assertThatThrownBy(() -> applicationService.withdraw(100L, "candidate@example.com"))
-                .isInstanceOf(ConflictException.class);
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("HIRED");
     }
 
     @Test
@@ -231,7 +233,8 @@ class ApplicationServiceImplTest {
         when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
 
         assertThatThrownBy(() -> applicationService.withdraw(100L, "candidate@example.com"))
-                .isInstanceOf(ConflictException.class);
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("REJECTED");
     }
 
     @Test
