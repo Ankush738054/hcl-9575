@@ -98,7 +98,7 @@ public class JobServiceImpl implements JobService {
     @Transactional
     public JobResponse updateJob(Long id, String email, JobRequest request) {
         Job job = jobRepository.findById(id).orElseThrow(()-> new ResourceNotFoundException("Job not found"));
-        if (!job.getCompany().getRecruiter().getEmail().equals(email)){
+        if (!job.getCompany().getRecruiter().getEmail().equalsIgnoreCase(email)){
             throw new ForbiddenException("You can Modify only your own jobs");
         }
         if (job.getStatus() == JobStatus.CLOSED){
@@ -115,7 +115,7 @@ public class JobServiceImpl implements JobService {
     public JobResponse closeJob(Long id, String email, Role role) {
         Job job = jobRepository.findById(id).orElseThrow(()-> new ResourceNotFoundException("Job not found"));
         if (role != Role.ADMIN){
-            if (!job.getCompany().getRecruiter().getEmail().equals(email)){
+            if (!job.getCompany().getRecruiter().getEmail().equalsIgnoreCase(email)){
                 throw new ForbiddenException("You can modify only your own jobs");
             }
         }

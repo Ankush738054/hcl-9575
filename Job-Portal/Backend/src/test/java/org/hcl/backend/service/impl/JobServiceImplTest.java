@@ -167,6 +167,29 @@ class JobServiceImplTest {
     }
 
     @Test
+    void updateJob_whenOwnerEmailDiffersOnlyInCase_succeeds() {
+        User owner = createRecruiter("owner@example.com");
+        Company company = createCompany(owner);
+        Job job = new Job();
+        ReflectionTestUtils.setField(job, "id", 10L);
+        job.setCompany(company);
+        job.setStatus(JobStatus.OPEN);
+        LocalDate deadline = LocalDate.now().plusDays(20);
+        JobRequest request = createJobRequest(new BigDecimal("60000"), new BigDecimal("100000"), deadline);
+        JobResponse expected = new JobResponse(
+                10L, "Java Engineer", "Spring Boot backend role", "Bangalore",
+                JobType.FULL_TIME, new BigDecimal("60000"), new BigDecimal("100000"),
+                3, "Java, Spring Boot", deadline, JobStatus.OPEN, "Acme Corp", 5L, LocalDateTime.now());
+        when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
+        when(jobMapper.toResponse(job)).thenReturn(expected);
+
+        JobResponse actual = jobService.updateJob(10L, "OWNER@example.com", request);
+
+        verify(jobMapper).updateEntity(job, request);
+        assertThat(actual).isEqualTo(expected);
+    }
+
+    @Test
     void updateJob_whenDeadlineInPast_throwsBadRequest() {
         User owner = createRecruiter("owner@example.com");
         Company company = createCompany(owner);
@@ -244,6 +267,27 @@ class JobServiceImplTest {
         JobResponse actual = jobService.closeJob(10L, "owner@example.com", Role.RECRUITER);
 
         assertThat(actual.status()).isEqualTo(JobStatus.CLOSED);
+        assertThat(job.getStatus()).isEqualTo(JobStatus.CLOSED);
+    }
+
+    @Test
+    void closeJob_whenOwnerEmailDiffersOnlyInCase_succeeds() {
+        User owner = createRecruiter("owner@example.com");
+        Company company = createCompany(owner);
+        Job job = new Job();
+        ReflectionTestUtils.setField(job, "id", 10L);
+        job.setCompany(company);
+        job.setStatus(JobStatus.OPEN);
+        JobResponse expected = new JobResponse(
+                10L, "Java Engineer", "Spring Boot backend role", "Bangalore",
+                JobType.FULL_TIME, new BigDecimal("50000"), new BigDecimal("90000"),
+                3, "Java, Spring Boot", LocalDate.now().plusDays(10), JobStatus.CLOSED, "Acme Corp", 5L, LocalDateTime.now());
+        when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
+        when(jobMapper.toResponse(job)).thenReturn(expected);
+
+        JobResponse actual = jobService.closeJob(10L, "OWNER@example.com", Role.RECRUITER);
+
+        assertThat(actual).isEqualTo(expected);
         assertThat(job.getStatus()).isEqualTo(JobStatus.CLOSED);
     }
 
