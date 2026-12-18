@@ -100,14 +100,13 @@ class AdminControllerTest {
     }
 
     @Test
-    void updateUserStatus_whenActiveNull_returns400() throws Exception {
+    void updateUserStatus_whenActiveIsNull_returns400() throws Exception {
         mockUser("admin-token", "admin@example.com", "ADMIN");
-        UserStatusRequest request = new UserStatusRequest(null);
 
         mockMvc.perform(patch("/api/v1/admin/users/2/status")
                         .header("Authorization", "Bearer admin-token")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
+                        .content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.fieldErrors[0].field").value("active"));

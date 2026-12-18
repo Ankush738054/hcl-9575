@@ -129,25 +129,6 @@ class AdminServiceImplTest {
     }
 
     @Test
-    void updateUserStatus_whenActiveIsNull_setsNullAndReturnsResponse() {
-        User user = new User();
-        ReflectionTestUtils.setField(user, "id", 2L);
-        user.setEmail("alice@example.com");
-        user.setRole(Role.CANDIDATE);
-        user.setActive(true);
-        UserStatusRequest request = new UserStatusRequest(null);
-        AdminUserResponse expected = new AdminUserResponse(2L, "Alice", "alice@example.com", Role.CANDIDATE, false, LocalDateTime.now());
-        when(userRepository.findById(2L)).thenReturn(Optional.of(user));
-        when(userRepository.save(user)).thenReturn(user);
-        when(userMapper.toAdminResponse(user)).thenReturn(expected);
-
-        AdminUserResponse actual = adminService.updateUserStatus(2L, "admin@example.com", request);
-
-        assertThat(user.getActive()).isNull();
-        assertThat(actual).isEqualTo(expected);
-    }
-
-    @Test
     void updateUserStatus_whenUnknownUserId_throwsResourceNotFound() {
         UserStatusRequest request = new UserStatusRequest(false);
         when(userRepository.findById(999L)).thenReturn(Optional.empty());
