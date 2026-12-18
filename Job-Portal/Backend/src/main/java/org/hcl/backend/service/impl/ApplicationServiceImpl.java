@@ -117,6 +117,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     }
 
     @Override
+    @Transactional
     public RecruiterApplicantResponse updateStatus(Long id, String email, StatusUpdateRequest request) {
         User user = findUserByEmail(email);
         Application application = applicationRepository.findById(id).orElseThrow(()-> new ResourceNotFoundException("Application not found"));
@@ -131,7 +132,7 @@ public class ApplicationServiceImpl implements ApplicationService {
             throw new ConflictException("Cannot change status from " + application.getStatus() + " to " + newStatus);
         }
         application.setStatus(newStatus);
-        if (!request.recruiterNote().isBlank()){
+        if (request.recruiterNote() != null && !request.recruiterNote().isBlank()){
             application.setRecruiterNote(request.recruiterNote());
         }
         Application saved = applicationRepository.save(application);

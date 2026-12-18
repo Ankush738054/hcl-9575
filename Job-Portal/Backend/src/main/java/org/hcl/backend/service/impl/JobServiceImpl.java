@@ -105,6 +105,7 @@ public class JobServiceImpl implements JobService {
             throw new ConflictException("Closed job cannot be edited");
         }
         validateSalaryRange(request);
+        validateDeadline(request);
         jobMapper.updateEntity(job,request);
         return jobMapper.toResponse(job);
     }

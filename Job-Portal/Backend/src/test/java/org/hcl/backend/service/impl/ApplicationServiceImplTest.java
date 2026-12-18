@@ -1,0 +1,404 @@
+package org.hcl.backend.service.impl;
+
+import org.hcl.backend.dto.ApplicationRequest;
+import org.hcl.backend.dto.ApplicationResponse;
+import org.hcl.backend.dto.PageResponse;
+import org.hcl.backend.dto.RecruiterApplicantResponse;
+import org.hcl.backend.dto.StatusUpdateRequest;
+import org.hcl.backend.entity.Application;
+import org.hcl.backend.entity.Company;
+import org.hcl.backend.entity.Job;
+import org.hcl.backend.entity.User;
+import org.hcl.backend.enums.ApplicationStatus;
+import org.hcl.backend.enums.JobStatus;
+import org.hcl.backend.enums.Role;
+import org.hcl.backend.exception.ConflictException;
+import org.hcl.backend.exception.ForbiddenException;
+import org.hcl.backend.exception.ResourceNotFoundException;
+import org.hcl.backend.mapper.ApplicationMapper;
+import org.hcl.backend.repository.ApplicationRepository;
+import org.hcl.backend.repository.JobRepository;
+import org.hcl.backend.repository.UserRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class ApplicationServiceImplTest {
+
+    @Mock
+    private ApplicationRepository applicationRepository;
+
+    @Mock
+    private JobRepository jobRepository;
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private ApplicationMapper applicationMapper;
+
+    @InjectMocks
+    private ApplicationServiceImpl applicationService;
+
+    private User createUser(Long id, String email, Role role) {
+        User user = new User();
+        ReflectionTestUtils.setField(user, "id", id);
+        user.setEmail(email);
+        user.setRole(role);
+        user.setActive(true);
+        return user;
+    }
+
+    private Job createJob(Long id, JobStatus status, LocalDate deadline, User recruiter) {
+        Company company = new Company();
+        company.setName("Acme Corp");
+        company.setRecruiter(recruiter);
+        Job job = new Job();
+        ReflectionTestUtils.setField(job, "id", id);
+        job.setTitle("Backend Developer");
+        job.setStatus(status);
+        job.setDeadline(deadline);
+        job.setCompany(company);
+        return job;
+    }
+
+    @Test
+    void apply_whenJobIsOpen_returnsAppliedResponse() {
+        User candidate = createUser(1L, "candidate@example.com", Role.CANDIDATE);
+        User recruiter = createUser(2L, "recruiter@example.com", Role.RECRUITER);
+        Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().plusDays(7), recruiter);
+        ApplicationRequest request = new ApplicationRequest("Excited to apply");
+        Application application = new Application();
+        application.setJob(job);
+        application.setCandidate(candidate);
+        application.setCoverNote("Excited to apply");
+        ApplicationResponse expected = new ApplicationResponse(
+                100L, 10L, "Backend Developer", "Acme Corp", ApplicationStatus.APPLIED, "Excited to apply", LocalDateTime.now());
+        when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
+        when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
+        when(applicationRepository.existsByJobIdAndCandidateId(10L, 1L)).thenReturn(false);
+        when(applicationMapper.toEntity(job, candidate, request)).thenReturn(application);
+        when(applicationRepository.save(application)).thenReturn(application);
+        when(applicationMapper.toResponse(application)).thenReturn(expected);
+
+        ApplicationResponse actual = applicationService.apply(10L, "candidate@example.com", request);
+
+        assertThat(actual.status()).isEqualTo(ApplicationStatus.APPLIED);
+        assertThat(application.getStatus()).isEqualTo(ApplicationStatus.APPLIED);
+        assertThat(application.getAppliedAt()).isNotNull();
+    }
+
+    @Test
+    void apply_whenAlreadyApplied_throwsConflict() {
+        User candidate = createUser(1L, "candidate@example.com", Role.CANDIDATE);
+        User recruiter = createUser(2L, "recruiter@example.com", Role.RECRUITER);
+        Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().plusDays(7), recruiter);
+        ApplicationRequest request = new ApplicationRequest("Cover note");
+        when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
+        when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
+        when(applicationRepository.existsByJobIdAndCandidateId(10L, 1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> applicationService.apply(10L, "candidate@example.com", request))
+                .isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void apply_whenJobIsClosed_throwsConflict() {
+        User candidate = createUser(1L, "candidate@example.com", Role.CANDIDATE);
+        User recruiter = createUser(2L, "recruiter@example.com", Role.RECRUITER);
+        Job job = createJob(10L, JobStatus.CLOSED, LocalDate.now().plusDays(7), recruiter);
+        ApplicationRequest request = new ApplicationRequest("Cover note");
+        when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
+        when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
+
+        assertThatThrownBy(() -> applicationService.apply(10L, "candidate@example.com", request))
+                .isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void apply_whenDeadlinePassed_throwsConflict() {
+        User candidate = createUser(1L, "candidate@example.com", Role.CANDIDATE);
+        User recruiter = createUser(2L, "recruiter@example.com", Role.RECRUITER);
+        Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().minusDays(1), recruiter);
+        ApplicationRequest request = new ApplicationRequest("Cover note");
+        when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
+        when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
+
+        assertThatThrownBy(() -> applicationService.apply(10L, "candidate@example.com", request))
+                .isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void apply_whenJobNotFound_throwsResourceNotFound() {
+        User candidate = createUser(1L, "candidate@example.com", Role.CANDIDATE);
+        ApplicationRequest request = new ApplicationRequest("Cover note");
+        when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
+        when(jobRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> applicationService.apply(99L, "candidate@example.com", request))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void withdraw_whenOwnerAndApplied_returnsWithdrawnResponse() {
+        User candidate = createUser(1L, "candidate@example.com", Role.CANDIDATE);
+        Application application = new Application();
+        ReflectionTestUtils.setField(application, "id", 100L);
+        application.setCandidate(candidate);
+        application.setStatus(ApplicationStatus.APPLIED);
+        ApplicationResponse expected = new ApplicationResponse(
+                100L, 10L, "Backend Developer", "Acme Corp", ApplicationStatus.WITHDRAWN, "Cover note", LocalDateTime.now());
+        when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
+        when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
+        when(applicationRepository.save(application)).thenReturn(application);
+        when(applicationMapper.toResponse(application)).thenReturn(expected);
+
+        ApplicationResponse actual = applicationService.withdraw(100L, "candidate@example.com");
+
+        assertThat(actual.status()).isEqualTo(ApplicationStatus.WITHDRAWN);
+        assertThat(application.getStatus()).isEqualTo(ApplicationStatus.WITHDRAWN);
+    }
+
+    @Test
+    void withdraw_whenNotOwner_throwsForbidden() {
+        User caller = createUser(1L, "other@example.com", Role.CANDIDATE);
+        User owner = createUser(2L, "owner@example.com", Role.CANDIDATE);
+        Application application = new Application();
+        ReflectionTestUtils.setField(application, "id", 100L);
+        application.setCandidate(owner);
+        application.setStatus(ApplicationStatus.APPLIED);
+        when(userRepository.findByEmail("other@example.com")).thenReturn(Optional.of(caller));
+        when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
+
+        assertThatThrownBy(() -> applicationService.withdraw(100L, "other@example.com"))
+                .isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
+    void withdraw_whenAlreadyWithdrawn_throwsConflict() {
+        User candidate = createUser(1L, "candidate@example.com", Role.CANDIDATE);
+        Application application = new Application();
+        ReflectionTestUtils.setField(application, "id", 100L);
+        application.setCandidate(candidate);
+        application.setStatus(ApplicationStatus.WITHDRAWN);
+        when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
+        when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
+
+        assertThatThrownBy(() -> applicationService.withdraw(100L, "candidate@example.com"))
+                .isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void withdraw_whenHired_throwsConflict() {
+        User candidate = createUser(1L, "candidate@example.com", Role.CANDIDATE);
+        Application application = new Application();
+        ReflectionTestUtils.setField(application, "id", 100L);
+        application.setCandidate(candidate);
+        application.setStatus(ApplicationStatus.HIRED);
+        when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
+        when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
+
+        assertThatThrownBy(() -> applicationService.withdraw(100L, "candidate@example.com"))
+                .isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void withdraw_whenRejected_throwsConflict() {
+        User candidate = createUser(1L, "candidate@example.com", Role.CANDIDATE);
+        Application application = new Application();
+        ReflectionTestUtils.setField(application, "id", 100L);
+        application.setCandidate(candidate);
+        application.setStatus(ApplicationStatus.REJECTED);
+        when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
+        when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
+
+        assertThatThrownBy(() -> applicationService.withdraw(100L, "candidate@example.com"))
+                .isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void withdraw_whenApplicationNotFound_throwsResourceNotFound() {
+        User candidate = createUser(1L, "candidate@example.com", Role.CANDIDATE);
+        when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
+        when(applicationRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> applicationService.withdraw(999L, "candidate@example.com"))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void getApplicantForJob_whenOwner_returnsApplicantsPage() {
+        User recruiter = createUser(1L, "recruiter@example.com", Role.RECRUITER);
+        Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().plusDays(7), recruiter);
+        Application application = new Application();
+        ReflectionTestUtils.setField(application, "id", 100L);
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Application> page = new PageImpl<>(List.of(application), pageable, 1);
+        RecruiterApplicantResponse applicantResponse = new RecruiterApplicantResponse(
+                100L, "Alice", "alice@example.com", ApplicationStatus.APPLIED, "Cover note", null, LocalDateTime.now());
+        when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
+        when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
+        when(applicationRepository.findByJobId(10L, pageable)).thenReturn(page);
+        when(applicationMapper.toApplicantResponse(application)).thenReturn(applicantResponse);
+
+        PageResponse<RecruiterApplicantResponse> actual = applicationService.getApplicantForJob(10L, "recruiter@example.com", pageable);
+
+        assertThat(actual.content()).containsExactly(applicantResponse);
+        assertThat(actual.totalElements()).isEqualTo(1L);
+    }
+
+    @Test
+    void getApplicantForJob_whenNotOwner_throwsForbidden() {
+        User caller = createUser(1L, "other@example.com", Role.RECRUITER);
+        User owner = createUser(2L, "owner@example.com", Role.RECRUITER);
+        Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().plusDays(7), owner);
+        Pageable pageable = PageRequest.of(0, 10);
+        when(userRepository.findByEmail("other@example.com")).thenReturn(Optional.of(caller));
+        when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
+
+        assertThatThrownBy(() -> applicationService.getApplicantForJob(10L, "other@example.com", pageable))
+                .isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
+    void updateStatus_whenValidTransition_returnsUpdatedResponse() {
+        User recruiter = createUser(1L, "recruiter@example.com", Role.RECRUITER);
+        Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().plusDays(7), recruiter);
+        Application application = new Application();
+        ReflectionTestUtils.setField(application, "id", 100L);
+        application.setJob(job);
+        application.setStatus(ApplicationStatus.APPLIED);
+        StatusUpdateRequest request = new StatusUpdateRequest(ApplicationStatus.UNDER_REVIEW, "Strong profile");
+        RecruiterApplicantResponse expected = new RecruiterApplicantResponse(
+                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Strong profile", LocalDateTime.now());
+        when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
+        when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
+        when(applicationRepository.save(application)).thenReturn(application);
+        when(applicationMapper.toApplicantResponse(application)).thenReturn(expected);
+
+        RecruiterApplicantResponse actual = applicationService.updateStatus(100L, "recruiter@example.com", request);
+
+        assertThat(actual.status()).isEqualTo(ApplicationStatus.UNDER_REVIEW);
+        assertThat(application.getRecruiterNote()).isEqualTo("Strong profile");
+    }
+
+    @Test
+    void updateStatus_whenNotOwner_throwsForbidden() {
+        User caller = createUser(1L, "other@example.com", Role.RECRUITER);
+        User owner = createUser(2L, "owner@example.com", Role.RECRUITER);
+        Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().plusDays(7), owner);
+        Application application = new Application();
+        ReflectionTestUtils.setField(application, "id", 100L);
+        application.setJob(job);
+        application.setStatus(ApplicationStatus.APPLIED);
+        StatusUpdateRequest request = new StatusUpdateRequest(ApplicationStatus.UNDER_REVIEW, "Note");
+        when(userRepository.findByEmail("other@example.com")).thenReturn(Optional.of(caller));
+        when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
+
+        assertThatThrownBy(() -> applicationService.updateStatus(100L, "other@example.com", request))
+                .isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
+    void updateStatus_whenInvalidTransition_throwsConflict() {
+        User recruiter = createUser(1L, "recruiter@example.com", Role.RECRUITER);
+        Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().plusDays(7), recruiter);
+        Application application = new Application();
+        ReflectionTestUtils.setField(application, "id", 100L);
+        application.setJob(job);
+        application.setStatus(ApplicationStatus.APPLIED);
+        StatusUpdateRequest request = new StatusUpdateRequest(ApplicationStatus.HIRED, "Note");
+        when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
+        when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
+
+        assertThatThrownBy(() -> applicationService.updateStatus(100L, "recruiter@example.com", request))
+                .isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void updateStatus_whenRecruiterNoteIsNull_keepsPreviousNote() {
+        User recruiter = createUser(1L, "recruiter@example.com", Role.RECRUITER);
+        Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().plusDays(7), recruiter);
+        Application application = new Application();
+        ReflectionTestUtils.setField(application, "id", 100L);
+        application.setJob(job);
+        application.setStatus(ApplicationStatus.APPLIED);
+        application.setRecruiterNote("Previous note");
+        StatusUpdateRequest request = new StatusUpdateRequest(ApplicationStatus.UNDER_REVIEW, null);
+        RecruiterApplicantResponse expected = new RecruiterApplicantResponse(
+                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Previous note", LocalDateTime.now());
+        when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
+        when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
+        lenient().when(applicationRepository.save(application)).thenReturn(application);
+        lenient().when(applicationMapper.toApplicantResponse(application)).thenReturn(expected);
+
+        RecruiterApplicantResponse actual = applicationService.updateStatus(100L, "recruiter@example.com", request);
+
+        assertThat(application.getRecruiterNote()).isEqualTo("Previous note");
+        assertThat(actual.recruiterNote()).isEqualTo("Previous note");
+    }
+
+    @Test
+    void updateStatus_whenRecruiterNoteIsBlank_keepsPreviousNote() {
+        User recruiter = createUser(1L, "recruiter@example.com", Role.RECRUITER);
+        Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().plusDays(7), recruiter);
+        Application application = new Application();
+        ReflectionTestUtils.setField(application, "id", 100L);
+        application.setJob(job);
+        application.setStatus(ApplicationStatus.APPLIED);
+        application.setRecruiterNote("Previous note");
+        StatusUpdateRequest request = new StatusUpdateRequest(ApplicationStatus.UNDER_REVIEW, "   ");
+        RecruiterApplicantResponse expected = new RecruiterApplicantResponse(
+                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Previous note", LocalDateTime.now());
+        when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
+        when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
+        when(applicationRepository.save(application)).thenReturn(application);
+        when(applicationMapper.toApplicantResponse(application)).thenReturn(expected);
+
+        RecruiterApplicantResponse actual = applicationService.updateStatus(100L, "recruiter@example.com", request);
+
+        assertThat(application.getRecruiterNote()).isEqualTo("Previous note");
+        assertThat(actual.recruiterNote()).isEqualTo("Previous note");
+    }
+
+    @Test
+    void updateStatus_whenRecruiterNoteProvided_updatesNote() {
+        User recruiter = createUser(1L, "recruiter@example.com", Role.RECRUITER);
+        Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().plusDays(7), recruiter);
+        Application application = new Application();
+        ReflectionTestUtils.setField(application, "id", 100L);
+        application.setJob(job);
+        application.setStatus(ApplicationStatus.APPLIED);
+        application.setRecruiterNote("Previous note");
+        StatusUpdateRequest request = new StatusUpdateRequest(ApplicationStatus.UNDER_REVIEW, "Updated note");
+        RecruiterApplicantResponse expected = new RecruiterApplicantResponse(
+                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Updated note", LocalDateTime.now());
+        when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
+        when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
+        when(applicationRepository.save(application)).thenReturn(application);
+        when(applicationMapper.toApplicantResponse(application)).thenReturn(expected);
+
+        RecruiterApplicantResponse actual = applicationService.updateStatus(100L, "recruiter@example.com", request);
+
+        assertThat(application.getRecruiterNote()).isEqualTo("Updated note");
+        assertThat(actual.recruiterNote()).isEqualTo("Updated note");
+    }
+}

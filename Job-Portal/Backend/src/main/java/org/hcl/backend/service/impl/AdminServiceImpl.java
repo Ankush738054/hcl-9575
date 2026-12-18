@@ -63,7 +63,7 @@ public class AdminServiceImpl implements AdminService{
     @Transactional
     public AdminUserResponse updateUserStatus(Long id, String adminEmail, UserStatusRequest request) {
         User user = userRepository.findById(id).orElseThrow(()-> new ResourceNotFoundException("User not found"));
-        if (request.active() == false && user.getEmail().equals(adminEmail)){
+        if (Boolean.FALSE.equals(request.active()) && user.getEmail().equalsIgnoreCase(adminEmail)){
             throw new ConflictException("You cannot deactivate your own account");
         }
         user.setActive(request.active());
