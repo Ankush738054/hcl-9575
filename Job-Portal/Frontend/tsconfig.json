@@ -1,0 +1,8 @@
+// Defines the TypeScript project references used by the build.
+{
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" }
+  ]
+}

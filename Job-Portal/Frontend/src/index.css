@@ -1,0 +1,157 @@
+/* Loads Plus Jakarta Sans and defines semantic light and dark theme tokens. */
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --page: #F8FAFC;
+  --surface: #FFFFFF;
+  --border: #E2E8F0;
+  --text: #0F172A;
+  --muted: #64748B;
+  --accent: #E11D48;
+  --accent-hover: #BE123C;
+  --accent-soft: #FFF1F2;
+  --accent-text: #BE123C;
+  --accent-fg: #FFFFFF;
+  --danger: #991B1B;
+  --danger-soft: #FEF2F2;
+  --on-danger: #FFFFFF;
+  --warning: #B45309;
+  --warning-soft: #FFFBEB;
+  --info: #1D4ED8;
+  --info-soft: #EFF6FF;
+  --success: #15803D;
+  --success-soft: #F0FDF4;
+  --overlay: rgb(15 23 42 / 0.4);
+  --dot: #94A3B8;
+  --soft-shadow: 0 1px 3px rgb(15 23 42 / 0.08);
+  --avatar-accent: var(--accent-soft);
+  --avatar-accent-text: var(--accent-text);
+  --avatar-slate: #F1F5F9;
+  --avatar-slate-text: #334155;
+  --avatar-stone: #F5F5F4;
+  --avatar-stone-text: #44403C;
+  --avatar-zinc: #F4F4F5;
+  --avatar-zinc-text: #3F3F46;
+  --avatar-neutral: #F5F5F5;
+  --avatar-neutral-text: #404040;
+  --avatar-gray: #F3F4F6;
+  --avatar-gray-text: #374151;
+}
+
+.dark {
+  color-scheme: dark;
+  --page: #0A0A0A;
+  --surface: #141414;
+  --border: #262626;
+  --text: #EDEDED;
+  --muted: #A3A3A3;
+  --accent: #FB7185;
+  --accent-hover: #FDA4AF;
+  --accent-soft: #2A1016;
+  --accent-text: #FDA4AF;
+  --accent-fg: #0A0A0A;
+  --danger: #F87171;
+  --danger-soft: #2A1212;
+  --on-danger: #0A0A0A;
+  --warning: #FBBF24;
+  --warning-soft: #2A1F0A;
+  --info: #60A5FA;
+  --info-soft: #101A2B;
+  --success: #4ADE80;
+  --success-soft: #0C2418;
+  --overlay: rgb(0 0 0 / 0.72);
+  --dot: #737373;
+  --soft-shadow: none;
+  --avatar-accent: #222222;
+  --avatar-accent-text: #E5E5E5;
+  --avatar-slate: #262626;
+  --avatar-slate-text: #D4D4D4;
+  --avatar-stone: #292929;
+  --avatar-stone-text: #D6D6D6;
+  --avatar-zinc: #242424;
+  --avatar-zinc-text: #D4D4D4;
+  --avatar-neutral: #262626;
+  --avatar-neutral-text: #D4D4D4;
+  --avatar-gray: #1F1F1F;
+  --avatar-gray-text: #D1D1D1;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-accent-fg: var(--accent-fg);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-on-danger: var(--on-danger);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-overlay: var(--overlay);
+  --color-dot: var(--dot);
+  --color-avatar-accent: var(--avatar-accent);
+  --color-avatar-accent-text: var(--avatar-accent-text);
+  --color-avatar-slate: var(--avatar-slate);
+  --color-avatar-slate-text: var(--avatar-slate-text);
+  --color-avatar-stone: var(--avatar-stone);
+  --color-avatar-stone-text: var(--avatar-stone-text);
+  --color-avatar-zinc: var(--avatar-zinc);
+  --color-avatar-zinc-text: var(--avatar-zinc-text);
+  --color-avatar-neutral: var(--avatar-neutral);
+  --color-avatar-neutral-text: var(--avatar-neutral-text);
+  --color-avatar-gray: var(--avatar-gray);
+  --color-avatar-gray-text: var(--avatar-gray-text);
+  --shadow-soft: var(--soft-shadow);
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --radius-pill: 9999px;
+}
+
+@layer base {
+  html {
+    min-height: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-width: 320px;
+    min-height: 100vh;
+    background-color: var(--page);
+    color: var(--text);
+    font-family: "Plus Jakarta Sans Variable", sans-serif;
+    font-size: 16px;
+    font-synthesis: none;
+    font-weight: 400;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: 700;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+}

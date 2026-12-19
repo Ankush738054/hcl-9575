@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- Provides the browser document and mount point for the React application. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      let savedTheme = null
+
+      try {
+        savedTheme = localStorage.getItem('theme')
+      } catch (error) {
+        console.warn('Theme preference is unavailable; using system preference.', error)
+      }
+
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+      if (savedTheme === 'dark' || (savedTheme !== 'light' && prefersDark)) {
+        document.documentElement.classList.add('dark')
+      }
+    </script>
+    <title>Job Portal</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
