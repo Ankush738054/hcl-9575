@@ -2,6 +2,8 @@
 import { createBrowserRouter, Outlet } from 'react-router-dom'
 import { AuthProvider } from '../context/AuthContext'
 import ShowcasePage from '../pages/ShowcasePage'
+import LoginPage from '../pages/LoginPage'
+import RegisterPage from '../pages/RegisterPage'
 import {
   AdminDashboardPage,
   CandidateApplicationsPage,
@@ -10,14 +12,12 @@ import {
   HomePage,
   JobDetailsPage,
   JobsPage,
-  LoginPage,
   NotFoundPage,
   RecruiterApplicantsPage,
   RecruiterCompanyPage,
   RecruiterJobCreatePage,
   RecruiterJobEditPage,
   RecruiterJobsPage,
-  RegisterPage,
 } from '../pages/PlaceholderPages'
 import { AppLayout } from './AppLayout'
 import { ProtectedRoute } from './ProtectedRoute'

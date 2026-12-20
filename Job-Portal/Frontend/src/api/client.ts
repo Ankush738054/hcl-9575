@@ -5,7 +5,9 @@ import { clearAuthStorage } from '../utils/authStorage'
 import { getToken } from '../utils/tokenStorage'
 
 const client = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL,
+  baseURL: import.meta.env.DEV
+    ? '/api/v1'
+    : import.meta.env.VITE_API_BASE_URL,
 })
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -2,15 +2,18 @@
 import { Outlet } from 'react-router-dom'
 import { Footer } from '../components/layout/Footer'
 import { Navbar } from '../components/layout/Navbar'
+import { ToastProvider } from '../components/ui/Toast'
 
 export function AppLayout() {
   return (
-    <div className="min-h-screen">
-      <Navbar />
-      <main>
-        <Outlet />
-      </main>
-      <Footer />
-    </div>
+    <ToastProvider>
+      <div className="min-h-screen">
+        <Navbar />
+        <main>
+          <Outlet />
+        </main>
+        <Footer />
+      </div>
+    </ToastProvider>
   )
 }

@@ -27,14 +27,6 @@ export function JobDetailsPage() {
   return <PlaceholderPage title="Job Details" />
 }
 
-export function LoginPage() {
-  return <PlaceholderPage title="Login" />
-}
-
-export function RegisterPage() {
-  return <PlaceholderPage title="Register" />
-}
-
 export function ForbiddenPage() {
   return <PlaceholderPage title="Forbidden" />
 }

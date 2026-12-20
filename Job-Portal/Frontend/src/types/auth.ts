@@ -2,7 +2,7 @@
 import type { Role } from './enums'
 
 export type RegisterRequest = {
-  role: Role
+  role: Exclude<Role, 'ADMIN'>
   fullName: string
   email: string
   password: string
