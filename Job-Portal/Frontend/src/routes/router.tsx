@@ -1,6 +1,8 @@
 // Declares public pages, the shared layout, and role-protected route groups.
 import { createBrowserRouter, Outlet } from 'react-router-dom'
 import { AuthProvider } from '../context/AuthContext'
+import HomePage from '../pages/HomePage'
+import JobsPage from '../pages/JobsPage'
 import ShowcasePage from '../pages/ShowcasePage'
 import LoginPage from '../pages/LoginPage'
 import RegisterPage from '../pages/RegisterPage'
@@ -9,9 +11,7 @@ import {
   CandidateApplicationsPage,
   CandidateProfilePage,
   ForbiddenPage,
-  HomePage,
   JobDetailsPage,
-  JobsPage,
   NotFoundPage,
   RecruiterApplicantsPage,
   RecruiterCompanyPage,

@@ -1,5 +1,5 @@
 // Renders the prominent dual-field search form without making network calls.
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { MapPin, Search } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { Input } from '../ui/Input'
@@ -11,15 +11,24 @@ export type JobSearchValues = {
 
 export type JobSearchBarProps = {
   onSearch?: (values: JobSearchValues) => void
+  initialValues?: JobSearchValues
   className?: string
 }
 
 export function JobSearchBar({
   onSearch,
+  initialValues,
   className = '',
 }: JobSearchBarProps) {
-  const [query, setQuery] = useState('')
-  const [location, setLocation] = useState('')
+  const [query, setQuery] = useState(initialValues?.query ?? '')
+  const [location, setLocation] = useState(initialValues?.location ?? '')
+
+  useEffect(() => {
+    if (initialValues) {
+      setQuery(initialValues.query)
+      setLocation(initialValues.location)
+    }
+  }, [initialValues?.query, initialValues?.location])
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()

@@ -15,14 +15,6 @@ function PlaceholderPage({ title }: PlaceholderPageProps) {
   )
 }
 
-export function HomePage() {
-  return <PlaceholderPage title="Home" />
-}
-
-export function JobsPage() {
-  return <PlaceholderPage title="Jobs" />
-}
-
 export function JobDetailsPage() {
   return <PlaceholderPage title="Job Details" />
 }
