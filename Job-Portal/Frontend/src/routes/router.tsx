@@ -4,13 +4,13 @@ import { AuthProvider } from '../context/AuthContext'
 import HomePage from '../pages/HomePage'
 import JobsPage from '../pages/JobsPage'
 import JobDetailsPage from '../pages/JobDetailsPage'
+import CandidateApplicationsPage from '../pages/CandidateApplicationsPage'
+import CandidateProfilePage from '../pages/CandidateProfilePage'
 import ShowcasePage from '../pages/ShowcasePage'
 import LoginPage from '../pages/LoginPage'
 import RegisterPage from '../pages/RegisterPage'
 import {
   AdminDashboardPage,
-  CandidateApplicationsPage,
-  CandidateProfilePage,
   ForbiddenPage,
   NotFoundPage,
   RecruiterApplicantsPage,
@@ -45,7 +45,10 @@ export const router = createBrowserRouter([
             element: <ProtectedRoute allowedRoles={['CANDIDATE']} />,
             children: [
               { path: 'profile', element: <CandidateProfilePage /> },
-              { path: 'applications', element: <CandidateApplicationsPage /> },
+              {
+                path: 'applications',
+                element: <CandidateApplicationsPage />,
+              },
             ],
           },
           {

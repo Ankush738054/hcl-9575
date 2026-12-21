@@ -19,14 +19,6 @@ export function ForbiddenPage() {
   return <PlaceholderPage title="Forbidden" />
 }
 
-export function CandidateProfilePage() {
-  return <PlaceholderPage title="Candidate Profile" />
-}
-
-export function CandidateApplicationsPage() {
-  return <PlaceholderPage title="Candidate Applications" />
-}
-
 export function RecruiterCompanyPage() {
   return <PlaceholderPage title="Company" />
 }

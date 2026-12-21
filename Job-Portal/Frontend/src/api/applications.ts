@@ -41,3 +41,13 @@ export async function getMyApplications(
 
   return response.data
 }
+
+export async function withdrawApplication(
+  id: number,
+): Promise<ApplicationResponse> {
+  const response = await client.patch<ApplicationResponse>(
+    `/applications/${id}/withdraw`,
+  )
+
+  return response.data
+}
