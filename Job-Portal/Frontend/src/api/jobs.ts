@@ -26,3 +26,14 @@ export async function searchJobs(
 
   return response.data
 }
+
+export async function getJobById(
+  id: number,
+  signal?: AbortSignal,
+): Promise<JobResponse> {
+  const response = await client.get<JobResponse>(`/jobs/${id}`, {
+    ...(signal ? { signal } : {}),
+  })
+
+  return response.data
+}

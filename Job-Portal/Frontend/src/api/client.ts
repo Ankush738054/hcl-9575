@@ -24,7 +24,22 @@ function isFieldError(
   )
 }
 
+function isApiError(value: unknown): value is ApiError {
+  return (
+    isRecord(value) &&
+    typeof value.timestamp === 'string' &&
+    typeof value.status === 'number' &&
+    typeof value.error === 'string' &&
+    typeof value.message === 'string' &&
+    typeof value.path === 'string'
+  )
+}
+
 export function toApiError(error: unknown): ApiError {
+  if (isApiError(error)) {
+    return error
+  }
+
   const axiosError = axios.isAxiosError<unknown>(error) ? error : undefined
   const response = axiosError?.response
   const data = isRecord(response?.data) ? response.data : {}

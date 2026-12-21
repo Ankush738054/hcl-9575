@@ -15,10 +15,6 @@ function PlaceholderPage({ title }: PlaceholderPageProps) {
   )
 }
 
-export function JobDetailsPage() {
-  return <PlaceholderPage title="Job Details" />
-}
-
 export function ForbiddenPage() {
   return <PlaceholderPage title="Forbidden" />
 }

@@ -3,6 +3,7 @@ import { createBrowserRouter, Outlet } from 'react-router-dom'
 import { AuthProvider } from '../context/AuthContext'
 import HomePage from '../pages/HomePage'
 import JobsPage from '../pages/JobsPage'
+import JobDetailsPage from '../pages/JobDetailsPage'
 import ShowcasePage from '../pages/ShowcasePage'
 import LoginPage from '../pages/LoginPage'
 import RegisterPage from '../pages/RegisterPage'
@@ -11,7 +12,6 @@ import {
   CandidateApplicationsPage,
   CandidateProfilePage,
   ForbiddenPage,
-  JobDetailsPage,
   NotFoundPage,
   RecruiterApplicantsPage,
   RecruiterCompanyPage,
