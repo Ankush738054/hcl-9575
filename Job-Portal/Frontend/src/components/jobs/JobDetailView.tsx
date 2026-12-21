@@ -85,9 +85,7 @@ export function JobDetailView({ job, actionSlot }: JobDetailViewProps) {
               {job.location}
             </p>
           </div>
-          {actionSlot && (
-            <div className="hidden shrink-0 sm:block">{actionSlot}</div>
-          )}
+          {actionSlot}
         </div>
       </header>
 

@@ -80,6 +80,7 @@ export function JobCard(props: JobCardProps) {
   return (
     <button
       type="button"
+      aria-current={selected ? 'true' : undefined}
       aria-pressed={props.selected === undefined ? undefined : selected}
       className={`group relative flex w-full flex-col overflow-hidden rounded-card border bg-surface p-6 text-left transition-[background-color,border-color,color] duration-150 hover:-translate-y-0.5 hover:border-accent hover:shadow-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${selected ? 'border-accent' : 'border-border'}`}
       onClick={handleClick}
