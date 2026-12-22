@@ -1,25 +1,37 @@
 // Declares public pages, the shared layout, and role-protected route groups.
+import { lazy } from 'react'
 import { createBrowserRouter, Outlet } from 'react-router-dom'
 import { AuthProvider } from '../context/AuthContext'
-import HomePage from '../pages/HomePage'
-import JobsPage from '../pages/JobsPage'
-import JobDetailsPage from '../pages/JobDetailsPage'
-import CandidateApplicationsPage from '../pages/CandidateApplicationsPage'
-import CandidateProfilePage from '../pages/CandidateProfilePage'
-import RecruiterCompanyPage from '../pages/RecruiterCompanyPage'
-import RecruiterJobFormPage from '../pages/RecruiterJobFormPage'
-import RecruiterJobsPage from '../pages/RecruiterJobsPage'
-import RecruiterApplicantsPage from '../pages/RecruiterApplicantsPage'
-import AdminDashboardPage from '../pages/AdminDashboardPage'
-import ShowcasePage from '../pages/ShowcasePage'
-import LoginPage from '../pages/LoginPage'
-import RegisterPage from '../pages/RegisterPage'
-import {
-  ForbiddenPage,
-  NotFoundPage,
-} from '../pages/PlaceholderPages'
 import { AppLayout } from './AppLayout'
 import { ProtectedRoute } from './ProtectedRoute'
+
+const HomePage = lazy(() => import('../pages/HomePage'))
+const JobsPage = lazy(() => import('../pages/JobsPage'))
+const JobDetailsPage = lazy(() => import('../pages/JobDetailsPage'))
+const CandidateApplicationsPage = lazy(
+  () => import('../pages/CandidateApplicationsPage'),
+)
+const CandidateProfilePage = lazy(() => import('../pages/CandidateProfilePage'))
+const RecruiterCompanyPage = lazy(() => import('../pages/RecruiterCompanyPage'))
+const RecruiterJobFormPage = lazy(() => import('../pages/RecruiterJobFormPage'))
+const RecruiterJobsPage = lazy(() => import('../pages/RecruiterJobsPage'))
+const RecruiterApplicantsPage = lazy(
+  () => import('../pages/RecruiterApplicantsPage'),
+)
+const AdminDashboardPage = lazy(() => import('../pages/AdminDashboardPage'))
+const ShowcasePage = lazy(() => import('../pages/ShowcasePage'))
+const LoginPage = lazy(() => import('../pages/LoginPage'))
+const RegisterPage = lazy(() => import('../pages/RegisterPage'))
+const ForbiddenPage = lazy(() =>
+  import('../pages/PlaceholderPages').then(({ ForbiddenPage }) => ({
+    default: ForbiddenPage,
+  })),
+)
+const NotFoundPage = lazy(() =>
+  import('../pages/PlaceholderPages').then(({ NotFoundPage }) => ({
+    default: NotFoundPage,
+  })),
+)
 
 export const router = createBrowserRouter([
   {

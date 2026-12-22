@@ -126,7 +126,7 @@ export default function JobsPage() {
     }
 
     if (resetPage && !Object.prototype.hasOwnProperty.call(updates, 'page')) {
-      nextParams.delete('page')
+      nextParams.set('page', '1')
     }
 
     setSearchParams(nextParams)
@@ -187,6 +187,21 @@ export default function JobsPage() {
     selectedJobType,
     selectedSort,
   ])
+
+  useEffect(() => {
+    if (!currentResult) {
+      return
+    }
+
+    const lastPage = Math.max(1, currentResult.page.totalPages)
+    if (currentPage <= lastPage) {
+      return
+    }
+
+    const params = new URLSearchParams(searchParams)
+    params.set('page', String(lastPage))
+    setSearchParams(params, { replace: true })
+  }, [currentPage, currentResult, searchParams, setSearchParams])
 
   useEffect(() => {
     if (!isDesktop || !currentResult) {
@@ -260,7 +275,7 @@ export default function JobsPage() {
   }
 
   function clearFilters() {
-    setSearchParams({ sort: DEFAULT_SORT })
+    setSearchParams({ page: '1', sort: DEFAULT_SORT })
   }
 
   function selectJob(jobId: number) {
