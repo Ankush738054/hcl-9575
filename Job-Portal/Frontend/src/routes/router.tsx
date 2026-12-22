@@ -10,11 +10,11 @@ import RecruiterCompanyPage from '../pages/RecruiterCompanyPage'
 import RecruiterJobFormPage from '../pages/RecruiterJobFormPage'
 import RecruiterJobsPage from '../pages/RecruiterJobsPage'
 import RecruiterApplicantsPage from '../pages/RecruiterApplicantsPage'
+import AdminDashboardPage from '../pages/AdminDashboardPage'
 import ShowcasePage from '../pages/ShowcasePage'
 import LoginPage from '../pages/LoginPage'
 import RegisterPage from '../pages/RegisterPage'
 import {
-  AdminDashboardPage,
   ForbiddenPage,
   NotFoundPage,
 } from '../pages/PlaceholderPages'

@@ -19,10 +19,6 @@ export function ForbiddenPage() {
   return <PlaceholderPage title="Forbidden" />
 }
 
-export function AdminDashboardPage() {
-  return <PlaceholderPage title="Admin Dashboard" />
-}
-
 export function NotFoundPage() {
   return <PlaceholderPage title="Page Not Found" />
 }
