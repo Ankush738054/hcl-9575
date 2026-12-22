@@ -380,7 +380,7 @@ export default function RecruiterJobsPage() {
                               className="font-semibold text-accent-text hover:underline"
                               aria-label={`${applicationCount} applicants for ${job.title}`}
                             >
-                              {applicationCount}
+                              View applicants ({applicationCount})
                             </Link>
                           </td>
                           <td className="whitespace-nowrap px-5 py-5">
@@ -438,7 +438,7 @@ export default function RecruiterJobsPage() {
                             className="mt-1 inline-block font-semibold text-accent-text hover:underline"
                             aria-label={`${applicationCount} applicants for ${job.title}`}
                           >
-                            {applicationCount}
+                            View applicants ({applicationCount})
                           </Link>
                         </div>
                       </div>

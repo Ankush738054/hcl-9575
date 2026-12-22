@@ -9,6 +9,7 @@ import CandidateProfilePage from '../pages/CandidateProfilePage'
 import RecruiterCompanyPage from '../pages/RecruiterCompanyPage'
 import RecruiterJobFormPage from '../pages/RecruiterJobFormPage'
 import RecruiterJobsPage from '../pages/RecruiterJobsPage'
+import RecruiterApplicantsPage from '../pages/RecruiterApplicantsPage'
 import ShowcasePage from '../pages/ShowcasePage'
 import LoginPage from '../pages/LoginPage'
 import RegisterPage from '../pages/RegisterPage'
@@ -16,7 +17,6 @@ import {
   AdminDashboardPage,
   ForbiddenPage,
   NotFoundPage,
-  RecruiterApplicantsPage,
 } from '../pages/PlaceholderPages'
 import { AppLayout } from './AppLayout'
 import { ProtectedRoute } from './ProtectedRoute'
