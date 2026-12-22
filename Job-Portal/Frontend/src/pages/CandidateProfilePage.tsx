@@ -1,6 +1,5 @@
 // Loads and edits the authenticated candidate's backend profile.
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { X } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { getMyProfile, saveMyProfile } from '../api/candidateProfile'
 import { toApiError } from '../api/client'
 import { PageContainer } from '../components/layout/PageContainer'
@@ -9,7 +8,7 @@ import { Card } from '../components/ui/Card'
 import { ErrorMessage } from '../components/ui/ErrorMessage'
 import { Input } from '../components/ui/Input'
 import { SkeletonCard } from '../components/ui/SkeletonCard'
-import { SkillPill } from '../components/ui/SkillPill'
+import { SkillsInput } from '../components/ui/SkillsInput'
 import { Textarea } from '../components/ui/Textarea'
 import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../context/AuthContext'
@@ -149,7 +148,6 @@ export default function CandidateProfilePage() {
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [form, setForm] = useState<ProfileForm>(emptyProfileForm)
-  const [skillsInput, setSkillsInput] = useState('')
   const [fieldErrors, setFieldErrors] = useState<ProfileErrors>({})
   const [formError, setFormError] = useState('')
   const [isSaving, setIsSaving] = useState(false)
@@ -166,7 +164,6 @@ export default function CandidateProfilePage() {
         if (active && !controller.signal.aborted) {
           setForm(formFromProfile(profile))
           setFieldErrors({})
-          setSkillsInput('')
         }
       })
       .catch((error: unknown) => {
@@ -191,53 +188,6 @@ export default function CandidateProfilePage() {
     }
   }, [retryCount])
 
-  function addSkill(value: string) {
-    const skill = value.trim()
-    setSkillsInput('')
-
-    if (!skill) {
-      return
-    }
-
-    if (form.skills.some((existing) => existing.toLowerCase() === skill.toLowerCase())) {
-      setFieldErrors((current) => ({ ...current, skills: undefined }))
-      setFormError('')
-      return
-    }
-
-    const nextSkills = [...form.skills, skill]
-    if (nextSkills.join(', ').length > MAX_SKILLS_LENGTH) {
-      setFieldErrors((current) => ({
-        ...current,
-        skills: 'Skills should not exceed 1000 character',
-      }))
-      setSkillsInput(value)
-      return
-    }
-
-    setForm((current) => ({ ...current, skills: nextSkills }))
-    setFieldErrors((current) => ({ ...current, skills: undefined }))
-    setFormError('')
-  }
-
-  function removeSkill(skillToRemove: string) {
-    setForm((current) => ({
-      ...current,
-      skills: current.skills.filter(
-        (skill) => skill.toLowerCase() !== skillToRemove.toLowerCase(),
-      ),
-    }))
-    setFieldErrors((current) => ({ ...current, skills: undefined }))
-    setFormError('')
-  }
-
-  function handleSkillsKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'Enter' || event.key === ',') {
-      event.preventDefault()
-      addSkill(skillsInput)
-    }
-  }
-
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
@@ -259,7 +209,6 @@ export default function CandidateProfilePage() {
     try {
       const result = await saveMyProfile(createRequest(form))
       setForm(formFromProfile(result.profile))
-      setSkillsInput('')
       setFieldErrors({})
       showToast(
         result.created ? 'Profile created' : 'Profile updated',
@@ -286,7 +235,6 @@ export default function CandidateProfilePage() {
     }
   }
 
-  const skillsValue = form.skills.join(', ')
   const fullName = user?.fullName ?? 'Candidate'
   const email = user?.email ?? ''
 
@@ -403,69 +351,21 @@ export default function CandidateProfilePage() {
                   </p>
                 </div>
 
-                <div>
-                  <label
-                    htmlFor="candidate-skills"
-                    className="mb-2 block text-sm font-medium text-text"
-                  >
-                    Skills
-                  </label>
-                  <div
-                    className={`flex min-h-12 flex-wrap items-center gap-2 rounded-control border bg-surface px-3 py-2 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20 ${
-                      fieldErrors.skills ? 'border-danger' : 'border-border'
-                    }`}
-                  >
-                    {form.skills.map((skill) => (
-                      <span
-                        key={skill.toLowerCase()}
-                        className="inline-flex items-center gap-1"
-                      >
-                        <SkillPill>{skill}</SkillPill>
-                        <button
-                          type="button"
-                          aria-label={`Remove ${skill}`}
-                          className="inline-grid size-7 place-items-center rounded-pill text-muted hover:bg-page hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
-                          onClick={() => removeSkill(skill)}
-                        >
-                          <X aria-hidden="true" size={14} />
-                        </button>
-                      </span>
-                    ))}
-                    <input
-                      id="candidate-skills"
-                      type="text"
-                      maxLength={MAX_SKILLS_LENGTH}
-                      value={skillsInput}
-                      aria-invalid={fieldErrors.skills ? true : undefined}
-                      aria-describedby={
-                        fieldErrors.skills ? 'candidate-skills-error' : undefined
-                      }
-                      className="h-9 min-w-32 flex-1 bg-transparent px-2 text-sm text-text outline-none placeholder:text-muted"
-                      placeholder="Type a skill, then Enter"
-                      onChange={(event) => {
-                        setSkillsInput(event.target.value)
-                        setFieldErrors((current) => ({
-                          ...current,
-                          skills: undefined,
-                        }))
-                        setFormError('')
-                      }}
-                      onKeyDown={handleSkillsKeyDown}
-                      onBlur={() => addSkill(skillsInput)}
-                    />
-                  </div>
-                  {fieldErrors.skills && (
-                    <p
-                      id="candidate-skills-error"
-                      className="mt-2 text-sm text-danger"
-                    >
-                      {fieldErrors.skills}
-                    </p>
-                  )}
-                  <p className="mt-2 text-right text-xs text-muted">
-                    {skillsValue.length}/{MAX_SKILLS_LENGTH}
-                  </p>
-                </div>
+                <SkillsInput
+                  id="candidate-skills"
+                  value={form.skills}
+                  error={fieldErrors.skills}
+                  placeholder="Type a skill, then Enter"
+                  maxLength={MAX_SKILLS_LENGTH}
+                  onChange={(skills) => {
+                    setForm((current) => ({ ...current, skills }))
+                    setFieldErrors((current) => ({
+                      ...current,
+                      skills: undefined,
+                    }))
+                    setFormError('')
+                  }}
+                />
 
                 <div>
                   <Input

@@ -14,7 +14,7 @@ export async function getMyProfile(
       { ...(signal ? { signal } : {}) },
     )
 
-    return response.data ?? null
+    return response.data || null
   } catch (error: unknown) {
     if (toApiError(error).status === 404) {
       return null

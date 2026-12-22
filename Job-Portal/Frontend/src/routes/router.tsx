@@ -6,6 +6,9 @@ import JobsPage from '../pages/JobsPage'
 import JobDetailsPage from '../pages/JobDetailsPage'
 import CandidateApplicationsPage from '../pages/CandidateApplicationsPage'
 import CandidateProfilePage from '../pages/CandidateProfilePage'
+import RecruiterCompanyPage from '../pages/RecruiterCompanyPage'
+import RecruiterJobFormPage from '../pages/RecruiterJobFormPage'
+import RecruiterJobsPage from '../pages/RecruiterJobsPage'
 import ShowcasePage from '../pages/ShowcasePage'
 import LoginPage from '../pages/LoginPage'
 import RegisterPage from '../pages/RegisterPage'
@@ -14,10 +17,6 @@ import {
   ForbiddenPage,
   NotFoundPage,
   RecruiterApplicantsPage,
-  RecruiterCompanyPage,
-  RecruiterJobCreatePage,
-  RecruiterJobEditPage,
-  RecruiterJobsPage,
 } from '../pages/PlaceholderPages'
 import { AppLayout } from './AppLayout'
 import { ProtectedRoute } from './ProtectedRoute'
@@ -57,8 +56,8 @@ export const router = createBrowserRouter([
             children: [
               { path: 'company', element: <RecruiterCompanyPage /> },
               { path: 'jobs', element: <RecruiterJobsPage /> },
-              { path: 'jobs/new', element: <RecruiterJobCreatePage /> },
-              { path: 'jobs/:id/edit', element: <RecruiterJobEditPage /> },
+              { path: 'jobs/new', element: <RecruiterJobFormPage /> },
+              { path: 'jobs/:id/edit', element: <RecruiterJobFormPage /> },
               {
                 path: 'jobs/:id/applicants',
                 element: <RecruiterApplicantsPage />,

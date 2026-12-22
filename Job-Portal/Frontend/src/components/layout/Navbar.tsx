@@ -1,5 +1,5 @@
 // Shows role-aware navigation, account controls, and the theme switch.
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import type { Role } from '../../types/enums'
 import { Button } from '../ui/Button'
@@ -43,6 +43,7 @@ function getInitials(fullName: string): string {
 
 export function Navbar() {
   const { isAuthenticated, user, role, logout } = useAuth()
+  const location = useLocation()
   const navigationItems =
     isAuthenticated && role
       ? roleNavigation[role]
@@ -65,11 +66,18 @@ export function Navbar() {
           {navigationItems.map((item) => (
             <NavLink
               key={item.to}
-              className={({ isActive }) =>
-                `text-sm font-semibold transition-colors duration-150 hover:text-accent-text focus-visible:outline-2 focus-visible:outline-accent ${
-                  isActive ? 'text-accent-text' : 'text-muted'
+              end={item.to === '/recruiter/jobs/new'}
+              className={({ isActive }) => {
+                const active =
+                  item.to === '/recruiter/jobs' &&
+                  location.pathname === '/recruiter/jobs/new'
+                    ? false
+                    : isActive
+
+                return `text-sm font-semibold transition-colors duration-150 hover:text-accent-text focus-visible:outline-2 focus-visible:outline-accent ${
+                  active ? 'text-accent-text' : 'text-muted'
                 }`
-              }
+              }}
               to={item.to}
             >
               {item.label}

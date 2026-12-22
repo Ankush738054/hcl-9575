@@ -26,3 +26,20 @@ export type JobSearchParams = {
   size?: number
   sort?: string
 }
+
+export type JobRequest = {
+  title: string
+  description: string
+  location: string
+  jobType: JobType
+  salaryMin: number | null
+  salaryMax: number | null
+  experienceRequired: number
+  skillsRequired: string | null
+  deadline: string | null
+}
+
+export type RecruiterJobResponse = {
+  job: JobResponse
+  applicationCount: number
+}

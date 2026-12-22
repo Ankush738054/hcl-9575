@@ -1,7 +1,7 @@
 // Searches backend job listings and omits blank or undefined query parameters.
 import client from './client'
 import type { Page } from '../types/api'
-import type { JobResponse, JobSearchParams } from '../types/job'
+import type { JobRequest, JobResponse, JobSearchParams } from '../types/job'
 
 export async function searchJobs(
   params: JobSearchParams = {},
@@ -34,6 +34,21 @@ export async function getJobById(
   const response = await client.get<JobResponse>(`/jobs/${id}`, {
     ...(signal ? { signal } : {}),
   })
+
+  return response.data
+}
+
+export async function createJob(job: JobRequest): Promise<JobResponse> {
+  const response = await client.post<JobResponse>('/jobs', job)
+
+  return response.data
+}
+
+export async function updateJob(
+  id: number,
+  job: JobRequest,
+): Promise<JobResponse> {
+  const response = await client.put<JobResponse>(`/jobs/${id}`, job)
 
   return response.data
 }
