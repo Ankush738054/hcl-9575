@@ -1,6 +1,7 @@
 services:
   db:
     image: mysql:8.4
+    restart: unless-stopped
     environment:
       MYSQL_DATABASE: job_portal
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
@@ -14,6 +15,7 @@ services:
 
   backend:
     build: ./Backend
+    restart: unless-stopped
     ports:
       - "8080:8080"
     depends_on:
@@ -29,8 +31,9 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
   frontend:
     build: ./Frontend
+    restart: unless-stopped
     ports:
-      - "3000:80"
+      - "${FRONTEND_PORT:-3001}:80"
     depends_on:
       - backend
 
