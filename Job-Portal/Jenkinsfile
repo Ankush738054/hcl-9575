@@ -1,0 +1,40 @@
+pipeline {
+    agent any
+
+    environment {
+        DB_USERNAME    = 'root'
+        DB_PASSWORD    = 'test-only'
+        JWT_SECRET     = 'abcdefghijklmnopqrstuvwxyz012345abcdefghijklmnopqrstuvwxyz012345'
+        ADMIN_NAME     = 'Test Admin'
+        ADMIN_EMAIL    = 'admin@test.local'
+        ADMIN_PASSWORD = 'TestOnly@123'
+    }
+
+    stages {
+        stage('Build') {
+            steps {
+                dir('Job-Portal/Backend') {
+                    sh 'mvn -B clean compile'
+                }
+            }
+        }
+        stage('Test') {
+            steps {
+                dir('Job-Portal/Backend') {
+                    sh 'mvn -B test'
+                }
+            }
+            post {
+                always {
+                    junit 'Job-Portal/Backend/target/surefire-reports/*.xml'
+                }
+            }
+        }
+        stage('Docker Image') {
+            steps {
+                sh 'docker build -t jobportal-backend ./Job-Portal/Backend'
+                sh 'docker build -t jobportal-frontend ./Job-Portal/Frontend'
+            }
+        }
+    }
+}
