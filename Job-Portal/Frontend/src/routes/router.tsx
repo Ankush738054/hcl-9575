@@ -22,6 +22,9 @@ const AdminDashboardPage = lazy(() => import('../pages/AdminDashboardPage'))
 const ShowcasePage = lazy(() => import('../pages/ShowcasePage'))
 const LoginPage = lazy(() => import('../pages/LoginPage'))
 const RegisterPage = lazy(() => import('../pages/RegisterPage'))
+const VerifyEmailPage = lazy(() => import('../pages/VerifyEmailPage'))
+const ForgotPasswordPage = lazy(() => import('../pages/ForgotPasswordPage'))
+const ResetPasswordPage = lazy(() => import('../pages/ResetPasswordPage'))
 const ForbiddenPage = lazy(() =>
   import('../pages/PlaceholderPages').then(({ ForbiddenPage }) => ({
     default: ForbiddenPage,
@@ -49,6 +52,9 @@ export const router = createBrowserRouter([
           { path: 'jobs/:id', element: <JobDetailsPage /> },
           { path: 'login', element: <LoginPage /> },
           { path: 'register', element: <RegisterPage /> },
+          { path: 'verify-email', element: <VerifyEmailPage /> },
+          { path: 'forgot-password', element: <ForgotPasswordPage /> },
+          { path: 'reset-password', element: <ResetPasswordPage /> },
           { path: 'forbidden', element: <ForbiddenPage /> },
           { path: 'showcase', element: <ShowcasePage /> },
           {

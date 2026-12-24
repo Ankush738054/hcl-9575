@@ -59,6 +59,7 @@ export default function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState<LoginFields>({})
   const [touched, setTouched] = useState({ email: false, password: false })
   const [formError, setFormError] = useState('')
+  const [showVerifyLink, setShowVerifyLink] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
 
@@ -95,6 +96,7 @@ export default function LoginPage() {
 
     setSubmitted(true)
     setFormError('')
+    setShowVerifyLink(false)
     const errors = validateFields()
     setFieldErrors(errors)
 
@@ -111,6 +113,12 @@ export default function LoginPage() {
       if (isApiError(error)) {
         if (error.status === 401 || error.status === 403) {
           setFormError(error.message || 'Invalid email or password')
+          if (
+            error.status === 403 &&
+            error.message.toLowerCase().includes('not verified')
+          ) {
+            setShowVerifyLink(true)
+          }
         } else if (error.status === 400 && error.fieldErrors) {
           const errorsFromServer = getFieldErrors(error)
           setFieldErrors(errorsFromServer)
@@ -145,8 +153,19 @@ export default function LoginPage() {
         </p>
 
         {formError && (
-          <div className="mt-6">
+          <div className="mt-6 space-y-2">
             <ErrorMessage message={formError} title="Login failed" />
+            {showVerifyLink && (
+              <p className="text-sm text-muted">
+                <Link
+                  to="/verify-email"
+                  state={{ email: email.trim() }}
+                  className="font-semibold text-accent-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  Verify your email
+                </Link>
+              </p>
+            )}
           </div>
         )}
 
@@ -162,6 +181,7 @@ export default function LoginPage() {
             onChange={(event) => {
               setEmail(event.target.value)
               setFormError('')
+              setShowVerifyLink(false)
               if (submitted || touched.email) {
                 setFieldErrors((current) => ({
                   ...current,
@@ -185,6 +205,7 @@ export default function LoginPage() {
               onChange={(event) => {
                 setPassword(event.target.value)
                 setFormError('')
+                setShowVerifyLink(false)
                 if (submitted || touched.password) {
                   setFieldErrors((current) => ({
                     ...current,
@@ -207,6 +228,15 @@ export default function LoginPage() {
                 <Eye aria-hidden="true" size={18} />
               )}
             </button>
+          </div>
+
+          <div className="flex justify-end">
+            <Link
+              to="/forgot-password"
+              className="text-sm font-medium text-accent-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              Forgot password?
+            </Link>
           </div>
 
           <Button type="submit" className="w-full" loading={isSubmitting}>

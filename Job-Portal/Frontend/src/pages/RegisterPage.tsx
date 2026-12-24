@@ -140,8 +140,11 @@ export default function RegisterPage() {
 
     try {
       await register(request)
-      showToast('Account created. Please log in.')
-      navigate('/login', { replace: true })
+      showToast('Account created. Please verify your email.')
+      navigate('/verify-email', {
+        replace: true,
+        state: { email: request.email },
+      })
     } catch (error: unknown) {
       if (isApiError(error)) {
         if (error.status === 409) {

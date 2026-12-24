@@ -25,3 +25,25 @@ export type LoginResponse = {
   token: string
   user: UserInfo
 }
+
+export type MessageResponse = {
+  message: string
+}
+
+export type VerifyEmailRequest = {
+  email: string
+  otp: string
+}
+
+export type ResendOtpRequest = {
+  email: string
+}
+
+export type ForgotPasswordRequest = {
+  email: string
+}
+
+export type ResetPasswordRequest = {
+  token: string
+  newPassword: string
+}
