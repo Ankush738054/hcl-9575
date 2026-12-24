@@ -9,7 +9,7 @@ public class HrmsdatabaseApplication {
     public static void main(String[] args) {
         SpringApplication.run(HrmsdatabaseApplication.class, args);
 
-        System.out.println("Welcome to SpringBoot Project");
+        System.out.println("Welcome to HRMS Database");
     }
 
 }
