@@ -103,7 +103,40 @@ Create a local `.env` file in the `Job-Portal` directory for Docker Compose. Use
 | `ADMIN_EMAIL` | Initial administrator email | `<admin-email>` |
 | `ADMIN_PASSWORD` | Initial administrator password | `<admin-password>` |
 | `CORS_ALLOWED_ORIGIN` | Allowed frontend origin; defaults to `http://localhost:5173` | `<frontend-origin>` |
+| `APP_FRONTEND_URL` | Public frontend base URL used in password reset links; Docker defaults to `http://localhost:3001` | `<public-frontend-url>` |
+| `MAIL_HOST` | SMTP host; defaults to `smtp.gmail.com` | `smtp.gmail.com` |
+| `MAIL_PORT` | SMTP port; defaults to `587` | `587` |
+| `MAIL_USERNAME` | Gmail address used for SMTP authentication | `<gmail-address>` |
+| `MAIL_PASSWORD` | Gmail App Password (not your normal Gmail password) | `<gmail-app-password>` |
+| `MAIL_FROM` | Sender address; defaults to `MAIL_USERNAME` when unset | `<sender-email>` |
 | `VITE_API_BASE_URL` | Frontend API base path in production builds; Docker defaults to `/api/v1` | `<api-base-url>` |
+
+### Gmail App Password Setup
+
+1. Turn on 2-Step Verification on the Google account you will send emails from.
+2. Create an App Password under **Google Account → Security → App passwords**.
+3. Set `MAIL_USERNAME` to your Gmail address and `MAIL_PASSWORD` to the generated App Password in your local or server `.env` file.
+4. Never commit `.env` or real credentials to Git.
+
+## Email Verification & Password Reset Flow
+
+- **Registration & OTP:** Registering creates the user with `email_verified = false`, stores a BCrypt-hashed 6-digit OTP (valid for `10` minutes), and sends the email after the database commit. If sending fails, registration still succeeds so the user can resend later.
+- **OTP Limits:** Max `5` failed verification attempts per OTP (failed attempts are persisted even when returning `400`; the 5th failure blocks with `429`). Resending has a `60`-second cooldown and a limit of `3` resends per hour (rolling window, not a permanent lock).
+- **Login:** Password and active status are checked first; unverified accounts receive `403` only after the correct password is provided.
+- **Password Reset:** `forgot-password` and `resend-otp` always return generic `200` messages to avoid revealing which accounts exist. Reset tokens are SHA-256 hashed and valid for `30` minutes. A successful password reset also marks the user's email as verified.
+
+## Existing Database Migration (Upgrading from v1.0)
+
+Before starting the new backend against an existing database:
+
+1. **Back up the database** (e.g., with `mysqldump`).
+2. Run the following SQL **BEFORE** starting the new backend so all existing users are marked verified:
+
+```sql
+ALTER TABLE users ADD COLUMN email_verified BOOLEAN NOT NULL DEFAULT TRUE;
+```
+
+3. Start the new backend. New registrations will explicitly set `email_verified = false`, and `AdminSeed` will ensure the seeded admin user is marked verified.
 
 The Docker Compose file sets `DB_USERNAME` to `root`. The backend also reads optional `.env` properties during local development.
 
@@ -123,7 +156,15 @@ JWT_SECRET=<jwt-secret>
 ADMIN_NAME=<admin-name>
 ADMIN_EMAIL=<admin-email>
 ADMIN_PASSWORD=<admin-password>
+APP_FRONTEND_URL=<public-frontend-url>
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=<gmail-address>
+MAIL_PASSWORD=<gmail-app-password>
+MAIL_FROM=<sender-email>
 ```
+
+On a deployed server, set `APP_FRONTEND_URL` to the public URL users open in their browser (for example `http://<server-public-ip>` or `https://<your-domain>`) so password reset links point to the right address.
 
 Start the application:
 
@@ -171,6 +212,12 @@ ADMIN_EMAIL=<admin-email>
 ADMIN_PASSWORD=<admin-password>
 JWT_EXPIRATION_MS=86400000
 CORS_ALLOWED_ORIGIN=http://localhost:5173
+APP_FRONTEND_URL=http://localhost:5173
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=<gmail-address>
+MAIL_PASSWORD=<gmail-app-password>
+MAIL_FROM=<sender-email>
 ```
 
 Start the backend:
@@ -198,6 +245,10 @@ Vite runs on the default Vite port `5173`. It proxies `/api/v1` requests to `htt
 |---|---|---|---|
 | `POST` | `/api/v1/auth/register` | Public | Register a candidate or recruiter |
 | `POST` | `/api/v1/auth/login` | Public | Log in and receive a JWT |
+| `POST` | `/api/v1/auth/verify-email` | Public | Verify email using the 6-digit OTP |
+| `POST` | `/api/v1/auth/resend-otp` | Public | Resend a verification OTP (generic response) |
+| `POST` | `/api/v1/auth/forgot-password` | Public | Request a password reset link (generic response) |
+| `POST` | `/api/v1/auth/reset-password` | Public | Reset password using a valid reset token |
 | `GET` | `/api/v1/jobs` | Public | Search and page through jobs |
 | `GET` | `/api/v1/jobs/{id}` | Public | Get one job |
 | `POST` | `/api/v1/jobs` | Recruiter | Create a job |
