@@ -20,6 +20,9 @@ public class User extends BaseEntity{
     @Column(nullable = false)
     private Boolean active = true;
 
+    @Column(name = "email_verified", nullable = false)
+    private Boolean emailVerified = false;
+
     public User() {
     }
 
@@ -61,5 +64,13 @@ public class User extends BaseEntity{
 
     public void setActive(Boolean active) {
         this.active = active;
+    }
+
+    public Boolean getEmailVerified() {
+        return emailVerified;
+    }
+
+    public void setEmailVerified(Boolean emailVerified) {
+        this.emailVerified = emailVerified;
     }
 }

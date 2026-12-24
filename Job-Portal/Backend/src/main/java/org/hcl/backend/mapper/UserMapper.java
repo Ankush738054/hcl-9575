@@ -25,6 +25,7 @@ public class UserMapper {
         user.setRole(request.role());
         user.setPasswordHash(passwordHash);
         user.setActive(true);
+        user.setEmailVerified(false);
         return user;
     }
 

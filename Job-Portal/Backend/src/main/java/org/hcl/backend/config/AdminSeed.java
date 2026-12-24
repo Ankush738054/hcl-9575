@@ -31,15 +31,25 @@ public class AdminSeed implements CommandLineRunner {
     @Override
     public void run(String... args) throws Exception {
         String email = adminEmail.trim().toLowerCase();
-        if (!userRepository.existsByEmail(email)){
-            User user = new User();
-            user.setFullName(adminName);
-            user.setEmail(email);
-            user.setPasswordHash(passwordEncoder.encode(adminPassword));
-            user.setRole(Role.ADMIN);
-            user.setActive(true);
-            userRepository.save(user);
-            log.info("Admin user created");
-        }
+        userRepository.findByEmail(email).ifPresentOrElse(
+                existing -> {
+                    if (!Boolean.TRUE.equals(existing.getEmailVerified())) {
+                        existing.setEmailVerified(true);
+                        userRepository.save(existing);
+                        log.info("Existing admin user marked as email verified");
+                    }
+                },
+                () -> {
+                    User user = new User();
+                    user.setFullName(adminName);
+                    user.setEmail(email);
+                    user.setPasswordHash(passwordEncoder.encode(adminPassword));
+                    user.setRole(Role.ADMIN);
+                    user.setActive(true);
+                    user.setEmailVerified(true);
+                    userRepository.save(user);
+                    log.info("Admin user created");
+                }
+        );
     }
 }
