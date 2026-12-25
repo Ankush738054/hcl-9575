@@ -43,9 +43,13 @@ class CandidateProfileServiceImplTest {
         ReflectionTestUtils.setField(candidate, "id", 1L);
         candidate.setEmail("candidate@example.com");
         candidate.setRole(Role.CANDIDATE);
-        CandidateProfileRequest request = new CandidateProfileRequest("9876543210", "Java Dev", "Java, Spring", 3, "B.Tech");
+        CandidateProfileRequest request = new CandidateProfileRequest(
+                "9876543210", "Java Dev", "Java, Spring", 3, "B.Tech",
+                "About me", "Bangalore", "https://linkedin.com/in/alice", "https://github.com/alice", "   ");
         CandidateProfile profile = new CandidateProfile();
-        CandidateProfileResponse response = new CandidateProfileResponse(10L, "9876543210", "Java Dev", "Java, Spring", 3, "B.Tech");
+        CandidateProfileResponse response = new CandidateProfileResponse(
+                10L, "9876543210", "Java Dev", "Java, Spring", 3, "B.Tech",
+                "About me", "Bangalore", "https://linkedin.com/in/alice", "https://github.com/alice", null);
         when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
         when(candidateProfileRepository.findByUser(candidate)).thenReturn(Optional.empty());
         when(candidateProfileMapper.toEntity(request)).thenReturn(profile);
@@ -56,6 +60,7 @@ class CandidateProfileServiceImplTest {
 
         assertThat(actual.created()).isTrue();
         assertThat(actual.candidateProfile()).isEqualTo(response);
+        assertThat(request.portfolioUrl()).isNull();
         assertThat(profile.getUser()).isEqualTo(candidate);
     }
 
@@ -65,11 +70,15 @@ class CandidateProfileServiceImplTest {
         ReflectionTestUtils.setField(candidate, "id", 1L);
         candidate.setEmail("candidate@example.com");
         candidate.setRole(Role.CANDIDATE);
-        CandidateProfileRequest request = new CandidateProfileRequest("9876543210", "Senior Java Dev", "Java, Spring", 5, "B.Tech");
+        CandidateProfileRequest request = new CandidateProfileRequest(
+                "9876543210", "Senior Java Dev", "Java, Spring", 5, "B.Tech",
+                "Updated bio", "Mumbai", "", "https://github.com/alice", "https://alice.dev");
         CandidateProfile existing = new CandidateProfile();
         ReflectionTestUtils.setField(existing, "id", 10L);
         existing.setUser(candidate);
-        CandidateProfileResponse response = new CandidateProfileResponse(10L, "9876543210", "Senior Java Dev", "Java, Spring", 5, "B.Tech");
+        CandidateProfileResponse response = new CandidateProfileResponse(
+                10L, "9876543210", "Senior Java Dev", "Java, Spring", 5, "B.Tech",
+                "Updated bio", "Mumbai", null, "https://github.com/alice", "https://alice.dev");
         when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
         when(candidateProfileRepository.findByUser(candidate)).thenReturn(Optional.of(existing));
         when(candidateProfileRepository.save(existing)).thenReturn(existing);
@@ -80,5 +89,6 @@ class CandidateProfileServiceImplTest {
         verify(candidateProfileMapper).updateEntity(existing, request);
         assertThat(actual.created()).isFalse();
         assertThat(actual.candidateProfile()).isEqualTo(response);
+        assertThat(request.linkedinUrl()).isNull();
     }
 }

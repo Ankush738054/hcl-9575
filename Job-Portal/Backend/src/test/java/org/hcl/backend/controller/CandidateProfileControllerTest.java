@@ -65,21 +65,29 @@ class CandidateProfileControllerTest {
     @Test
     void getMyProfile_whenCandidateRole_returns200() throws Exception {
         mockUser("candidate-token", "candidate@example.com", "CANDIDATE");
-        CandidateProfileResponse response = new CandidateProfileResponse(1L, "9876543210", "Java Dev", "Java, Spring", 3, "B.Tech");
+        CandidateProfileResponse response = new CandidateProfileResponse(
+                1L, "9876543210", "Java Dev", "Java, Spring", 3, "B.Tech",
+                "About me", "Bangalore", "https://linkedin.com/in/alice", null, null);
         when(candidateProfileService.getMyProfile("candidate@example.com")).thenReturn(response);
 
         mockMvc.perform(get("/api/v1/candidates/me")
                         .header("Authorization", "Bearer candidate-token"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.headline").value("Java Dev"));
+                .andExpect(jsonPath("$.headline").value("Java Dev"))
+                .andExpect(jsonPath("$.location").value("Bangalore"))
+                .andExpect(jsonPath("$.linkedinUrl").value("https://linkedin.com/in/alice"));
     }
 
     @Test
     void saveMyProfile_whenCreated_returns201() throws Exception {
         mockUser("candidate-token", "candidate@example.com", "CANDIDATE");
-        CandidateProfileRequest request = new CandidateProfileRequest("9876543210", "Java Dev", "Java, Spring", 3, "B.Tech");
-        CandidateProfileResponse response = new CandidateProfileResponse(1L, "9876543210", "Java Dev", "Java, Spring", 3, "B.Tech");
+        CandidateProfileRequest request = new CandidateProfileRequest(
+                "9876543210", "Java Dev", "Java, Spring", 3, "B.Tech",
+                "About me", "Bangalore", "https://linkedin.com/in/alice", "https://github.com/alice", "");
+        CandidateProfileResponse response = new CandidateProfileResponse(
+                1L, "9876543210", "Java Dev", "Java, Spring", 3, "B.Tech",
+                "About me", "Bangalore", "https://linkedin.com/in/alice", "https://github.com/alice", null);
         when(candidateProfileService.saveMyProfile(eq("candidate@example.com"), any(CandidateProfileRequest.class)))
                 .thenReturn(new CandidateProfileSaveResult(response, true));
 
@@ -94,8 +102,12 @@ class CandidateProfileControllerTest {
     @Test
     void saveMyProfile_whenUpdated_returns200() throws Exception {
         mockUser("candidate-token", "candidate@example.com", "CANDIDATE");
-        CandidateProfileRequest request = new CandidateProfileRequest("9876543210", "Senior Java Dev", "Java, Spring", 5, "B.Tech");
-        CandidateProfileResponse response = new CandidateProfileResponse(1L, "9876543210", "Senior Java Dev", "Java, Spring", 5, "B.Tech");
+        CandidateProfileRequest request = new CandidateProfileRequest(
+                "9876543210", "Senior Java Dev", "Java, Spring", 5, "B.Tech",
+                null, null, null, null, null);
+        CandidateProfileResponse response = new CandidateProfileResponse(
+                1L, "9876543210", "Senior Java Dev", "Java, Spring", 5, "B.Tech",
+                null, null, null, null, null);
         when(candidateProfileService.saveMyProfile(eq("candidate@example.com"), any(CandidateProfileRequest.class)))
                 .thenReturn(new CandidateProfileSaveResult(response, false));
 
@@ -110,7 +122,9 @@ class CandidateProfileControllerTest {
     @Test
     void saveMyProfile_whenInvalidBody_returns400() throws Exception {
         mockUser("candidate-token", "candidate@example.com", "CANDIDATE");
-        CandidateProfileRequest request = new CandidateProfileRequest("123", "Java Dev", "Java", -1, "B.Tech");
+        CandidateProfileRequest request = new CandidateProfileRequest(
+                "123", "Java Dev", "Java", -1, "B.Tech",
+                null, null, null, null, null);
 
         mockMvc.perform(put("/api/v1/candidates/me")
                         .header("Authorization", "Bearer candidate-token")
@@ -119,6 +133,26 @@ class CandidateProfileControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.fieldErrors").isArray());
+    }
+
+    @Test
+    void saveMyProfile_whenInvalidUrl_returns400WithFieldError() throws Exception {
+        mockUser("candidate-token", "candidate@example.com", "CANDIDATE");
+        String json = """
+                {
+                  "phone": "9876543210",
+                  "headline": "Java Dev",
+                  "linkedinUrl": "ftp://invalid.example.com"
+                }
+                """;
+
+        mockMvc.perform(put("/api/v1/candidates/me")
+                        .header("Authorization", "Bearer candidate-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("linkedinUrl"));
     }
 
     @Test

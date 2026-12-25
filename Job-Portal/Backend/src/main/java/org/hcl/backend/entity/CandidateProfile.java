@@ -17,6 +17,21 @@ public class CandidateProfile extends BaseEntity{
     @Column(length = 1000)
     private String education;
 
+    @Column(length = 2000)
+    private String about;
+
+    @Column(length = 255)
+    private String location;
+
+    @Column(name = "linkedin_url", length = 255)
+    private String linkedinUrl;
+
+    @Column(name = "github_url", length = 255)
+    private String githubUrl;
+
+    @Column(name = "portfolio_url", length = 255)
+    private String portfolioUrl;
+
     public CandidateProfile() {
     }
 
@@ -66,5 +81,45 @@ public class CandidateProfile extends BaseEntity{
 
     public void setEducation(String education) {
         this.education = education;
+    }
+
+    public String getAbout() {
+        return about;
+    }
+
+    public void setAbout(String about) {
+        this.about = about;
+    }
+
+    public String getLocation() {
+        return location;
+    }
+
+    public void setLocation(String location) {
+        this.location = location;
+    }
+
+    public String getLinkedinUrl() {
+        return linkedinUrl;
+    }
+
+    public void setLinkedinUrl(String linkedinUrl) {
+        this.linkedinUrl = linkedinUrl;
+    }
+
+    public String getGithubUrl() {
+        return githubUrl;
+    }
+
+    public void setGithubUrl(String githubUrl) {
+        this.githubUrl = githubUrl;
+    }
+
+    public String getPortfolioUrl() {
+        return portfolioUrl;
+    }
+
+    public void setPortfolioUrl(String portfolioUrl) {
+        this.portfolioUrl = portfolioUrl;
     }
 }

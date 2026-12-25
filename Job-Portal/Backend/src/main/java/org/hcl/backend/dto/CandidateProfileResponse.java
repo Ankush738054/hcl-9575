@@ -6,6 +6,11 @@ public record CandidateProfileResponse(
         String headline,
         String skills,
         Integer experienceYears,
-        String education
+        String education,
+        String about,
+        String location,
+        String linkedinUrl,
+        String githubUrl,
+        String portfolioUrl
 ) {
 }

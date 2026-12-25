@@ -23,6 +23,9 @@ public class User extends BaseEntity{
     @Column(name = "email_verified", nullable = false)
     private Boolean emailVerified = false;
 
+    @Column(length = 100)
+    private String designation;
+
     public User() {
     }
 
@@ -72,5 +75,13 @@ public class User extends BaseEntity{
 
     public void setEmailVerified(Boolean emailVerified) {
         this.emailVerified = emailVerified;
+    }
+
+    public String getDesignation() {
+        return designation;
+    }
+
+    public void setDesignation(String designation) {
+        this.designation = designation;
     }
 }
