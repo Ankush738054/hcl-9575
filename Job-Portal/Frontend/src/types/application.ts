@@ -3,6 +3,7 @@ import type { ApplicationStatus } from './enums'
 
 export type ApplicationRequest = {
   coverNote?: string
+  resumeId: number
 }
 
 export type ApplicationResponse = {
@@ -13,6 +14,8 @@ export type ApplicationResponse = {
   status: ApplicationStatus
   coverNote: string | null
   appliedAt: string
+  resumeId: number | null
+  resumeFileName: string | null
 }
 
 export type RecruiterApplicantResponse = {
@@ -23,6 +26,8 @@ export type RecruiterApplicantResponse = {
   coverNote: string | null
   recruiterNote: string | null
   appliedAt: string
+  resumeId: number | null
+  resumeFileName: string | null
 }
 
 export type StatusUpdateRequest = {

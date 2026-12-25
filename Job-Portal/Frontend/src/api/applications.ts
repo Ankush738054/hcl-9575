@@ -10,9 +10,10 @@ const APPLICATIONS_PAGE_SIZE = 50
 
 export async function applyToJob(
   jobId: number,
+  resumeId: number,
   coverNote?: string,
 ): Promise<ApplicationResponse> {
-  const request: ApplicationRequest = {}
+  const request: ApplicationRequest = { resumeId }
   const normalizedCoverNote = coverNote?.trim()
 
   if (normalizedCoverNote) {

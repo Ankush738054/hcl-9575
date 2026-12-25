@@ -1,6 +1,6 @@
 // Lists a candidate's applications with status filtering, progress, and withdrawal.
 import { useEffect, useState } from 'react'
-import { BriefcaseBusiness, Undo2 } from 'lucide-react'
+import { BriefcaseBusiness, FileText, Undo2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { getMyApplications, withdrawApplication } from '../api/applications'
 import { toApiError } from '../api/client'
@@ -338,6 +338,7 @@ export default function CandidateApplicationsPage() {
                         <th className="px-5 py-4">Job</th>
                         <th className="px-5 py-4">Applied</th>
                         <th className="px-5 py-4">Progress</th>
+                        <th className="px-5 py-4">Resume</th>
                         <th className="px-5 py-4">Cover note</th>
                         <th className="px-5 py-4">Action</th>
                       </tr>
@@ -374,6 +375,22 @@ export default function CandidateApplicationsPage() {
                             <div className="mt-3">
                               <StatusStepper status={application.status} />
                             </div>
+                          </td>
+                          <td className="max-w-48 px-5 py-5">
+                            {application.resumeFileName ? (
+                              <span className="inline-flex max-w-full items-center gap-1.5 text-xs text-text">
+                                <FileText
+                                  aria-hidden="true"
+                                  className="shrink-0 text-accent-text"
+                                  size={14}
+                                />
+                                <span className="truncate">
+                                  {application.resumeFileName}
+                                </span>
+                              </span>
+                            ) : (
+                              <span className="text-muted">—</span>
+                            )}
                           </td>
                           <td className="max-w-56 px-5 py-5">
                             {application.coverNote ? (
@@ -424,6 +441,18 @@ export default function CandidateApplicationsPage() {
                         <StatusPill status={application.status} />
                       </div>
                       <StatusStepper status={application.status} />
+                      {application.resumeFileName && (
+                        <p className="inline-flex max-w-full items-center gap-1.5 text-xs font-medium text-text">
+                          <FileText
+                            aria-hidden="true"
+                            className="shrink-0 text-accent-text"
+                            size={14}
+                          />
+                          <span className="truncate">
+                            {application.resumeFileName}
+                          </span>
+                        </p>
+                      )}
                       {application.coverNote && (
                         <p className="line-clamp-3 text-sm leading-6 text-muted">
                           {application.coverNote}

@@ -1,9 +1,10 @@
 // Displays applicants for a recruiter-owned job and manages their application status.
 import { useEffect, useState } from 'react'
-import { BriefcaseBusiness, Mail } from 'lucide-react'
+import { BriefcaseBusiness, Download, Mail } from 'lucide-react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { getJobApplicants, updateApplicantStatus } from '../api/recruiterApplicants'
 import { toApiError } from '../api/client'
+import { downloadApplicantResume } from '../api/resumes'
 import { getJobById } from '../api/jobs'
 import { PageContainer } from '../components/layout/PageContainer'
 import { Badge } from '../components/ui/Badge'
@@ -99,9 +100,36 @@ function ApplicantCard({
   )
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const [downloadingResume, setDownloadingResume] = useState(false)
+  const [downloadError, setDownloadError] = useState('')
   const [confirmationStatus, setConfirmationStatus] =
     useState<ApplicationStatus | null>(null)
   const availableStatuses = NEXT_STATUSES[applicant.status]
+
+  async function handleDownloadResume() {
+    if (downloadingResume || applicant.resumeId === null) {
+      return
+    }
+
+    setDownloadingResume(true)
+    setDownloadError('')
+
+    try {
+      await downloadApplicantResume(
+        applicant.applicationId,
+        applicant.resumeFileName || 'resume.pdf',
+      )
+    } catch (error: unknown) {
+      const apiError = toApiError(error)
+      setDownloadError(
+        apiError.status === 0
+          ? 'Cannot reach the server. Please try again.'
+          : apiError.message,
+      )
+    } finally {
+      setDownloadingResume(false)
+    }
+  }
 
   async function saveStatus(status: ApplicationStatus) {
     if (saving) {
@@ -168,6 +196,19 @@ function ApplicantCard({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          {applicant.resumeId !== null && (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              loading={downloadingResume}
+              disabled={downloadingResume}
+              onClick={() => void handleDownloadResume()}
+            >
+              <Download aria-hidden="true" size={15} />
+              Download resume
+            </Button>
+          )}
           <Badge status={applicant.status} />
           <time
             className="text-sm text-muted"
@@ -177,6 +218,13 @@ function ApplicantCard({
           </time>
         </div>
       </div>
+
+      {downloadError && (
+        <ErrorMessage
+          title="Could not download resume"
+          message={downloadError}
+        />
+      )}
 
       <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
         <section>

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { getMyProfile, saveMyProfile } from '../api/candidateProfile'
 import { toApiError } from '../api/client'
 import { PageContainer } from '../components/layout/PageContainer'
+import { MyResumesSection } from '../components/profile/MyResumesSection'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { ErrorMessage } from '../components/ui/ErrorMessage'
@@ -431,6 +432,8 @@ export default function CandidateProfilePage() {
             </div>
           </form>
         )}
+
+        <MyResumesSection />
       </div>
     </PageContainer>
   )

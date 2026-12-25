@@ -1,17 +1,20 @@
-// Provides role-aware application actions, prior-application checks, and submission.
+// Provides role-aware application actions, prior-application checks, resume selection, and submission.
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { applyToJob, getMyApplications } from '../../api/applications'
 import { toApiError } from '../../api/client'
+import { getMyResumes } from '../../api/resumes'
 import { Button } from '../../components/ui/Button'
 import { ErrorMessage } from '../../components/ui/ErrorMessage'
 import { Modal } from '../../components/ui/Modal'
+import { Select } from '../../components/ui/Select'
 import { StatusPill } from '../../components/ui/StatusPill'
 import { Textarea } from '../../components/ui/Textarea'
 import { useToast } from '../../components/ui/Toast'
 import { useAuth } from '../../context/AuthContext'
 import type { ApplicationStatus } from '../../types/enums'
 import type { JobResponse } from '../../types/job'
+import type { ResumeResponse } from '../../types/resume'
 
 const MAX_COVER_NOTE_LENGTH = 1000
 
@@ -24,8 +27,14 @@ type ApplicationCheckState =
     }
   | { jobId: number; status: 'error'; message: string }
 
-type CoverNoteErrors = {
+type ResumeLoadState =
+  | { status: 'loading' }
+  | { status: 'ready'; resumes: ResumeResponse[] }
+  | { status: 'error'; message: string }
+
+type ApplicationFieldErrors = {
   coverNote?: string
+  resumeId?: string
 }
 
 type JobApplyActionProps = {
@@ -58,8 +67,13 @@ export function JobApplyAction({ job }: JobApplyActionProps) {
     status: 'checking',
   })
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false)
+  const [resumeState, setResumeState] = useState<ResumeLoadState>({
+    status: 'loading',
+  })
+  const [resumeRetry, setResumeRetry] = useState(0)
+  const [selectedResumeId, setSelectedResumeId] = useState('')
   const [coverNote, setCoverNote] = useState('')
-  const [coverNoteErrors, setCoverNoteErrors] = useState<CoverNoteErrors>({})
+  const [fieldErrors, setFieldErrors] = useState<ApplicationFieldErrors>({})
   const [formError, setFormError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const submittingRef = useRef(false)
@@ -132,9 +146,50 @@ export function JobApplyAction({ job }: JobApplyActionProps) {
     }
   }, [checkRetry, isAuthenticated, job.id, role])
 
+  useEffect(() => {
+    if (!isApplyModalOpen || role !== 'CANDIDATE') {
+      return
+    }
+
+    const controller = new AbortController()
+    let active = true
+
+    setResumeState({ status: 'loading' })
+    getMyResumes(controller.signal)
+      .then((resumes) => {
+        if (active && !controller.signal.aborted) {
+          setResumeState({ status: 'ready', resumes })
+          setSelectedResumeId((current) =>
+            current && resumes.some((r) => String(r.id) === current)
+              ? current
+              : resumes[0]
+                ? String(resumes[0].id)
+                : '',
+          )
+        }
+      })
+      .catch((error: unknown) => {
+        if (active && !controller.signal.aborted) {
+          const apiError = toApiError(error)
+          setResumeState({
+            status: 'error',
+            message:
+              apiError.status === 0
+                ? 'Cannot reach the server. Please try again.'
+                : apiError.message,
+          })
+        }
+      })
+
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [isApplyModalOpen, resumeRetry, role])
+
   function openApplyModal() {
     setCoverNote('')
-    setCoverNoteErrors({})
+    setFieldErrors({})
     setFormError('')
     setIsApplyModalOpen(true)
   }
@@ -168,18 +223,26 @@ export function JobApplyAction({ job }: JobApplyActionProps) {
       checkState.status !== 'ready' ||
       checkState.jobId !== job.id ||
       checkState.applicationStatus ||
-      role !== 'CANDIDATE'
+      role !== 'CANDIDATE' ||
+      resumeState.status !== 'ready' ||
+      resumeState.resumes.length === 0
     ) {
+      return
+    }
+
+    const parsedResumeId = Number(selectedResumeId)
+    if (!selectedResumeId || !Number.isInteger(parsedResumeId)) {
+      setFieldErrors({ resumeId: 'Please select a resume.' })
       return
     }
 
     submittingRef.current = true
     setIsSubmitting(true)
     setFormError('')
-    setCoverNoteErrors({})
+    setFieldErrors({})
 
     try {
-      const application = await applyToJob(job.id, coverNote)
+      const application = await applyToJob(job.id, parsedResumeId, coverNote)
 
       setCheckState({
         jobId: job.id,
@@ -202,16 +265,18 @@ export function JobApplyAction({ job }: JobApplyActionProps) {
           })
         }
       } else if (apiError.status === 400) {
-        const errors: CoverNoteErrors = {}
+        const errors: ApplicationFieldErrors = {}
 
         for (const fieldError of apiError.fieldErrors ?? []) {
           if (fieldError.field === 'coverNote') {
             errors.coverNote = fieldError.message
+          } else if (fieldError.field === 'resumeId') {
+            errors.resumeId = fieldError.message
           }
         }
 
-        setCoverNoteErrors(errors)
-        if (!errors.coverNote) {
+        setFieldErrors(errors)
+        if (!errors.coverNote && !errors.resumeId) {
           setFormError(apiError.message)
         }
       } else if (apiError.status === 0) {
@@ -237,6 +302,10 @@ export function JobApplyAction({ job }: JobApplyActionProps) {
       : { jobId: job.id, status: 'checking' as const }
   const applicationsClosed =
     job.status === 'CLOSED' || isPastDeadline(job.deadline)
+  const canSubmit =
+    resumeState.status === 'ready' &&
+    resumeState.resumes.length > 0 &&
+    Boolean(selectedResumeId)
 
   let action: ReactNode = null
 
@@ -312,16 +381,66 @@ export function JobApplyAction({ job }: JobApplyActionProps) {
               message={formError}
             />
           )}
+
+          {resumeState.status === 'loading' ? (
+            <p className="text-sm text-muted">Loading your resumes…</p>
+          ) : resumeState.status === 'error' ? (
+            <div className="space-y-3">
+              <ErrorMessage
+                title="Could not load resumes"
+                message={resumeState.message}
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => setResumeRetry((count) => count + 1)}
+              >
+                Retry
+              </Button>
+            </div>
+          ) : resumeState.resumes.length === 0 ? (
+            <div className="rounded-control border border-border bg-page p-4 text-sm text-text">
+              <p>You need to upload a resume before applying for jobs.</p>
+              <Link
+                to="/candidate/profile"
+                className="mt-2 inline-block font-semibold text-accent-text underline-offset-4 hover:underline"
+              >
+                Go to My Profile to upload a resume
+              </Link>
+            </div>
+          ) : (
+            <Select
+              id="application-resume"
+              label="Resume"
+              value={selectedResumeId}
+              error={fieldErrors.resumeId}
+              placeholder="Select a resume"
+              options={resumeState.resumes.map((resume) => ({
+                value: String(resume.id),
+                label: resume.originalFileName,
+              }))}
+              onChange={(event) => {
+                setSelectedResumeId(event.target.value)
+                setFieldErrors((current) => ({ ...current, resumeId: undefined }))
+                setFormError('')
+              }}
+            />
+          )}
+
           <div>
             <Textarea
               label="Cover note"
               id="application-cover-note"
               value={coverNote}
               maxLength={MAX_COVER_NOTE_LENGTH}
-              error={coverNoteErrors.coverNote}
+              error={fieldErrors.coverNote}
               onChange={(event) => {
                 setCoverNote(event.target.value)
-                setCoverNoteErrors({})
+                setFieldErrors((current) => ({
+                  ...current,
+                  coverNote: undefined,
+                }))
                 setFormError('')
               }}
             />
@@ -338,7 +457,11 @@ export function JobApplyAction({ job }: JobApplyActionProps) {
             >
               Cancel
             </Button>
-            <Button type="submit" loading={isSubmitting}>
+            <Button
+              type="submit"
+              loading={isSubmitting}
+              disabled={!canSubmit || isSubmitting}
+            >
               Submit application
             </Button>
           </div>
