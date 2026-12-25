@@ -4,13 +4,19 @@ import jakarta.validation.Valid;
 import org.hcl.backend.dto.*;
 import org.hcl.backend.service.ApplicationService;
 import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+
+import java.nio.charset.StandardCharsets;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -50,5 +56,20 @@ public class ApplicationController {
     public ResponseEntity<RecruiterApplicantResponse> updateStatus(@PathVariable Long id, @Valid @RequestBody StatusUpdateRequest request, Authentication authentication){
         String email = authentication.getName();
         return ResponseEntity.ok(applicationService.updateStatus(id,email,request));
+    }
+
+    @GetMapping("/applications/{id}/resume")
+    public ResponseEntity<Resource> downloadApplicantResume(@PathVariable Long id, Authentication authentication) {
+        String email = authentication.getName();
+        ResumeDownload download = applicationService.downloadApplicantResume(id, email);
+        String safeName = download.originalFileName().replaceAll("[\\r\\n\"]", "_");
+        ContentDisposition contentDisposition = ContentDisposition.attachment()
+                .filename(safeName, StandardCharsets.UTF_8)
+                .build();
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, contentDisposition.toString())
+                .body(download.resource());
     }
 }

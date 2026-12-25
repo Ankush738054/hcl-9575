@@ -3,6 +3,7 @@ package org.hcl.backend.service.impl;
 import org.hcl.backend.dto.*;
 import org.hcl.backend.entity.Application;
 import org.hcl.backend.entity.Job;
+import org.hcl.backend.entity.Resume;
 import org.hcl.backend.entity.User;
 import org.hcl.backend.enums.ApplicationStatus;
 import org.hcl.backend.enums.JobStatus;
@@ -13,8 +14,11 @@ import org.hcl.backend.exception.ResourceNotFoundException;
 import org.hcl.backend.mapper.ApplicationMapper;
 import org.hcl.backend.repository.ApplicationRepository;
 import org.hcl.backend.repository.JobRepository;
+import org.hcl.backend.repository.ResumeRepository;
 import org.hcl.backend.repository.UserRepository;
 import org.hcl.backend.service.ApplicationService;
+import org.hcl.backend.service.FileStorageService;
+import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -30,14 +34,23 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final ApplicationRepository applicationRepository;
     private final JobRepository jobRepository;
     private final UserRepository userRepository;
+    private final ResumeRepository resumeRepository;
+    private final FileStorageService fileStorageService;
     private final ApplicationMapper applicationMapper;
 
     private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("appliedAt","status");
 
-    public ApplicationServiceImpl(ApplicationRepository applicationRepository, JobRepository jobRepository, UserRepository userRepository, ApplicationMapper applicationMapper) {
+    public ApplicationServiceImpl(ApplicationRepository applicationRepository,
+                                  JobRepository jobRepository,
+                                  UserRepository userRepository,
+                                  ResumeRepository resumeRepository,
+                                  FileStorageService fileStorageService,
+                                  ApplicationMapper applicationMapper) {
         this.applicationRepository = applicationRepository;
         this.jobRepository = jobRepository;
         this.userRepository = userRepository;
+        this.resumeRepository = resumeRepository;
+        this.fileStorageService = fileStorageService;
         this.applicationMapper = applicationMapper;
     }
 
@@ -69,7 +82,9 @@ public class ApplicationServiceImpl implements ApplicationService {
         if (applicationRepository.existsByJobIdAndCandidateId(jobId, user.getId())){
             throw new ConflictException("You have already applied to this job");
         }
-        Application application = applicationMapper.toEntity(job, user, request);
+        Resume resume = resumeRepository.findByIdAndCandidateIdAndDeletedFalse(request.resumeId(), user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Resume not found"));
+        Application application = applicationMapper.toEntity(job, user, resume, request);
         application.setStatus(ApplicationStatus.APPLIED);
         application.setAppliedAt(LocalDateTime.now());
         Application saved = applicationRepository.save(application);
@@ -141,5 +156,22 @@ public class ApplicationServiceImpl implements ApplicationService {
         }
         Application saved = applicationRepository.save(application);
         return applicationMapper.toApplicantResponse(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ResumeDownload downloadApplicantResume(Long id, String email) {
+        User user = findUserByEmail(email);
+        Application application = applicationRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Application not found"));
+        if (!application.getJob().getCompany().getRecruiter().getId().equals(user.getId())) {
+            throw new ForbiddenException("You are not the owner of this application");
+        }
+        Resume resume = application.getResume();
+        if (resume == null) {
+            throw new ResourceNotFoundException("Resume not found for this application");
+        }
+        Resource resource = fileStorageService.load(resume.getStoredFileName());
+        return new ResumeDownload(resource, resume.getOriginalFileName(), resume.getContentType());
     }
 }

@@ -11,6 +11,8 @@ public record ApplicationResponse(
         String companyName,
         ApplicationStatus status,
         String coverNote,
-        LocalDateTime appliedAt
+        LocalDateTime appliedAt,
+        Long resumeId,
+        String resumeFileName
 ) {
 }

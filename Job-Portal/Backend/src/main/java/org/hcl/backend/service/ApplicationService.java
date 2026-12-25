@@ -9,4 +9,5 @@ public interface ApplicationService {
     ApplicationResponse withdraw(Long id, String email);
     PageResponse<RecruiterApplicantResponse> getApplicantForJob(Long jobId, String email, Pageable pageable);
     RecruiterApplicantResponse updateStatus(Long id, String email, StatusUpdateRequest request);
+    ResumeDownload downloadApplicantResume(Long id, String email);
 }

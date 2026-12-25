@@ -4,10 +4,12 @@ import org.hcl.backend.dto.ApplicationRequest;
 import org.hcl.backend.dto.ApplicationResponse;
 import org.hcl.backend.dto.PageResponse;
 import org.hcl.backend.dto.RecruiterApplicantResponse;
+import org.hcl.backend.dto.ResumeDownload;
 import org.hcl.backend.dto.StatusUpdateRequest;
 import org.hcl.backend.entity.Application;
 import org.hcl.backend.entity.Company;
 import org.hcl.backend.entity.Job;
+import org.hcl.backend.entity.Resume;
 import org.hcl.backend.entity.User;
 import org.hcl.backend.enums.ApplicationStatus;
 import org.hcl.backend.enums.JobStatus;
@@ -18,12 +20,16 @@ import org.hcl.backend.exception.ResourceNotFoundException;
 import org.hcl.backend.mapper.ApplicationMapper;
 import org.hcl.backend.repository.ApplicationRepository;
 import org.hcl.backend.repository.JobRepository;
+import org.hcl.backend.repository.ResumeRepository;
 import org.hcl.backend.repository.UserRepository;
+import org.hcl.backend.service.FileStorageService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -53,6 +59,12 @@ class ApplicationServiceImplTest {
     private UserRepository userRepository;
 
     @Mock
+    private ResumeRepository resumeRepository;
+
+    @Mock
+    private FileStorageService fileStorageService;
+
+    @Mock
     private ApplicationMapper applicationMapper;
 
     @InjectMocks
@@ -80,30 +92,62 @@ class ApplicationServiceImplTest {
         return job;
     }
 
+    private Resume createResume(Long id, User candidate, String originalFileName, String storedFileName, boolean deleted) {
+        Resume resume = new Resume();
+        ReflectionTestUtils.setField(resume, "id", id);
+        resume.setCandidate(candidate);
+        resume.setOriginalFileName(originalFileName);
+        resume.setStoredFileName(storedFileName);
+        resume.setContentType("application/pdf");
+        resume.setDeleted(deleted);
+        return resume;
+    }
+
     @Test
     void apply_whenJobIsOpen_returnsAppliedResponse() {
         User candidate = createUser(1L, "candidate@example.com", Role.CANDIDATE);
         User recruiter = createUser(2L, "recruiter@example.com", Role.RECRUITER);
         Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().plusDays(7), recruiter);
-        ApplicationRequest request = new ApplicationRequest("Excited to apply");
+        Resume resume = createResume(50L, candidate, "cv.pdf", "uuid-50.pdf", false);
+        ApplicationRequest request = new ApplicationRequest("Excited to apply", 50L);
         Application application = new Application();
         application.setJob(job);
         application.setCandidate(candidate);
+        application.setResume(resume);
         application.setCoverNote("Excited to apply");
         ApplicationResponse expected = new ApplicationResponse(
-                100L, 10L, "Backend Developer", "Acme Corp", ApplicationStatus.APPLIED, "Excited to apply", LocalDateTime.now());
+                100L, 10L, "Backend Developer", "Acme Corp", ApplicationStatus.APPLIED, "Excited to apply", LocalDateTime.now(), 50L, "cv.pdf");
         when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
         when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
         when(applicationRepository.existsByJobIdAndCandidateId(10L, 1L)).thenReturn(false);
-        when(applicationMapper.toEntity(job, candidate, request)).thenReturn(application);
+        when(resumeRepository.findByIdAndCandidateIdAndDeletedFalse(50L, 1L)).thenReturn(Optional.of(resume));
+        when(applicationMapper.toEntity(job, candidate, resume, request)).thenReturn(application);
         when(applicationRepository.save(application)).thenReturn(application);
         when(applicationMapper.toResponse(application)).thenReturn(expected);
 
         ApplicationResponse actual = applicationService.apply(10L, "candidate@example.com", request);
 
         assertThat(actual.status()).isEqualTo(ApplicationStatus.APPLIED);
+        assertThat(actual.resumeId()).isEqualTo(50L);
+        assertThat(actual.resumeFileName()).isEqualTo("cv.pdf");
         assertThat(application.getStatus()).isEqualTo(ApplicationStatus.APPLIED);
+        assertThat(application.getResume()).isEqualTo(resume);
         assertThat(application.getAppliedAt()).isNotNull();
+    }
+
+    @Test
+    void apply_whenResumeMissingOrDeletedOrNotOwned_throwsResourceNotFound() {
+        User candidate = createUser(1L, "candidate@example.com", Role.CANDIDATE);
+        User recruiter = createUser(2L, "recruiter@example.com", Role.RECRUITER);
+        Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().plusDays(7), recruiter);
+        ApplicationRequest request = new ApplicationRequest("Cover note", 99L);
+        when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
+        when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
+        when(applicationRepository.existsByJobIdAndCandidateId(10L, 1L)).thenReturn(false);
+        when(resumeRepository.findByIdAndCandidateIdAndDeletedFalse(99L, 1L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> applicationService.apply(10L, "candidate@example.com", request))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test
@@ -111,7 +155,7 @@ class ApplicationServiceImplTest {
         User candidate = createUser(1L, "candidate@example.com", Role.CANDIDATE);
         User recruiter = createUser(2L, "recruiter@example.com", Role.RECRUITER);
         Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().plusDays(7), recruiter);
-        ApplicationRequest request = new ApplicationRequest("Cover note");
+        ApplicationRequest request = new ApplicationRequest("Cover note", 50L);
         when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
         when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
         when(applicationRepository.existsByJobIdAndCandidateId(10L, 1L)).thenReturn(true);
@@ -125,7 +169,7 @@ class ApplicationServiceImplTest {
         User candidate = createUser(1L, "candidate@example.com", Role.CANDIDATE);
         User recruiter = createUser(2L, "recruiter@example.com", Role.RECRUITER);
         Job job = createJob(10L, JobStatus.CLOSED, LocalDate.now().plusDays(7), recruiter);
-        ApplicationRequest request = new ApplicationRequest("Cover note");
+        ApplicationRequest request = new ApplicationRequest("Cover note", 50L);
         when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
         when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
 
@@ -138,7 +182,7 @@ class ApplicationServiceImplTest {
         User candidate = createUser(1L, "candidate@example.com", Role.CANDIDATE);
         User recruiter = createUser(2L, "recruiter@example.com", Role.RECRUITER);
         Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().minusDays(1), recruiter);
-        ApplicationRequest request = new ApplicationRequest("Cover note");
+        ApplicationRequest request = new ApplicationRequest("Cover note", 50L);
         when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
         when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
 
@@ -149,7 +193,7 @@ class ApplicationServiceImplTest {
     @Test
     void apply_whenJobNotFound_throwsResourceNotFound() {
         User candidate = createUser(1L, "candidate@example.com", Role.CANDIDATE);
-        ApplicationRequest request = new ApplicationRequest("Cover note");
+        ApplicationRequest request = new ApplicationRequest("Cover note", 50L);
         when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
         when(jobRepository.findById(99L)).thenReturn(Optional.empty());
 
@@ -165,7 +209,7 @@ class ApplicationServiceImplTest {
         application.setCandidate(candidate);
         application.setStatus(ApplicationStatus.APPLIED);
         ApplicationResponse expected = new ApplicationResponse(
-                100L, 10L, "Backend Developer", "Acme Corp", ApplicationStatus.WITHDRAWN, "Cover note", LocalDateTime.now());
+                100L, 10L, "Backend Developer", "Acme Corp", ApplicationStatus.WITHDRAWN, "Cover note", LocalDateTime.now(), null, null);
         when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
         when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
         when(applicationRepository.save(application)).thenReturn(application);
@@ -256,7 +300,7 @@ class ApplicationServiceImplTest {
         Pageable pageable = PageRequest.of(0, 10);
         Page<Application> page = new PageImpl<>(List.of(application), pageable, 1);
         RecruiterApplicantResponse applicantResponse = new RecruiterApplicantResponse(
-                100L, "Alice", "alice@example.com", ApplicationStatus.APPLIED, "Cover note", null, LocalDateTime.now());
+                100L, "Alice", "alice@example.com", ApplicationStatus.APPLIED, "Cover note", null, LocalDateTime.now(), null, null);
         when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
         when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
         when(applicationRepository.findByJobId(10L, pageable)).thenReturn(page);
@@ -291,7 +335,7 @@ class ApplicationServiceImplTest {
         application.setStatus(ApplicationStatus.APPLIED);
         StatusUpdateRequest request = new StatusUpdateRequest(ApplicationStatus.UNDER_REVIEW, "Strong profile");
         RecruiterApplicantResponse expected = new RecruiterApplicantResponse(
-                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Strong profile", LocalDateTime.now());
+                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Strong profile", LocalDateTime.now(), null, null);
         when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
         when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
         when(applicationRepository.save(application)).thenReturn(application);
@@ -347,7 +391,7 @@ class ApplicationServiceImplTest {
         application.setRecruiterNote("Previous note");
         StatusUpdateRequest request = new StatusUpdateRequest(ApplicationStatus.UNDER_REVIEW, null);
         RecruiterApplicantResponse expected = new RecruiterApplicantResponse(
-                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Previous note", LocalDateTime.now());
+                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Previous note", LocalDateTime.now(), null, null);
         when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
         when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
         lenient().when(applicationRepository.save(application)).thenReturn(application);
@@ -370,7 +414,7 @@ class ApplicationServiceImplTest {
         application.setRecruiterNote("Previous note");
         StatusUpdateRequest request = new StatusUpdateRequest(ApplicationStatus.UNDER_REVIEW, "   ");
         RecruiterApplicantResponse expected = new RecruiterApplicantResponse(
-                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Previous note", LocalDateTime.now());
+                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Previous note", LocalDateTime.now(), null, null);
         when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
         when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
         when(applicationRepository.save(application)).thenReturn(application);
@@ -393,7 +437,7 @@ class ApplicationServiceImplTest {
         application.setRecruiterNote("Previous note");
         StatusUpdateRequest request = new StatusUpdateRequest(ApplicationStatus.UNDER_REVIEW, "Updated note");
         RecruiterApplicantResponse expected = new RecruiterApplicantResponse(
-                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Updated note", LocalDateTime.now());
+                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Updated note", LocalDateTime.now(), null, null);
         when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
         when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
         when(applicationRepository.save(application)).thenReturn(application);
@@ -403,5 +447,57 @@ class ApplicationServiceImplTest {
 
         assertThat(application.getRecruiterNote()).isEqualTo("Updated note");
         assertThat(actual.recruiterNote()).isEqualTo("Updated note");
+    }
+
+    @Test
+    void downloadApplicantResume_whenOwnerAndSoftDeletedResume_returnsResource() {
+        User recruiter = createUser(1L, "recruiter@example.com", Role.RECRUITER);
+        User candidate = createUser(2L, "candidate@example.com", Role.CANDIDATE);
+        Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().plusDays(7), recruiter);
+        Resume resume = createResume(50L, candidate, "cv.pdf", "uuid-50.pdf", true);
+        Application application = new Application();
+        ReflectionTestUtils.setField(application, "id", 100L);
+        application.setJob(job);
+        application.setCandidate(candidate);
+        application.setResume(resume);
+        Resource resource = new ByteArrayResource("%PDF-1.4".getBytes());
+        when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
+        when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
+        when(fileStorageService.load("uuid-50.pdf")).thenReturn(resource);
+
+        ResumeDownload download = applicationService.downloadApplicantResume(100L, "recruiter@example.com");
+
+        assertThat(download.originalFileName()).isEqualTo("cv.pdf");
+        assertThat(download.resource()).isEqualTo(resource);
+    }
+
+    @Test
+    void downloadApplicantResume_whenNotJobOwner_throwsForbidden() {
+        User caller = createUser(1L, "other@example.com", Role.RECRUITER);
+        User owner = createUser(2L, "owner@example.com", Role.RECRUITER);
+        Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().plusDays(7), owner);
+        Application application = new Application();
+        ReflectionTestUtils.setField(application, "id", 100L);
+        application.setJob(job);
+        when(userRepository.findByEmail("other@example.com")).thenReturn(Optional.of(caller));
+        when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
+
+        assertThatThrownBy(() -> applicationService.downloadApplicantResume(100L, "other@example.com"))
+                .isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
+    void downloadApplicantResume_whenApplicationHasNoResume_throwsResourceNotFound() {
+        User recruiter = createUser(1L, "recruiter@example.com", Role.RECRUITER);
+        Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().plusDays(7), recruiter);
+        Application application = new Application();
+        ReflectionTestUtils.setField(application, "id", 100L);
+        application.setJob(job);
+        application.setResume(null);
+        when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
+        when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
+
+        assertThatThrownBy(() -> applicationService.downloadApplicantResume(100L, "recruiter@example.com"))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 }

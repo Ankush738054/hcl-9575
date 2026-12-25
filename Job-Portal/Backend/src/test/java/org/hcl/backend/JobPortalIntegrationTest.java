@@ -19,6 +19,7 @@ import org.hcl.backend.repository.CompanyRepository;
 import org.hcl.backend.repository.EmailVerificationOtpRepository;
 import org.hcl.backend.repository.JobRepository;
 import org.hcl.backend.repository.PasswordResetTokenRepository;
+import org.hcl.backend.repository.ResumeRepository;
 import org.hcl.backend.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,6 +31,7 @@ import org.springframework.http.MediaType;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -41,6 +43,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -53,6 +56,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -99,6 +103,9 @@ class JobPortalIntegrationTest {
     @Autowired
     private PasswordResetTokenRepository passwordResetTokenRepository;
 
+    @Autowired
+    private ResumeRepository resumeRepository;
+
     @MockitoBean
     private JavaMailSender javaMailSender;
 
@@ -108,9 +115,23 @@ class JobPortalIntegrationTest {
         applicationRepository.deleteAll();
         jobRepository.deleteAll();
         companyRepository.deleteAll();
+        resumeRepository.deleteAll();
         otpRepository.deleteAll();
         passwordResetTokenRepository.deleteAll();
         userRepository.deleteAll();
+    }
+
+    private Long uploadResume(String candidateToken, String fileName) throws Exception {
+        MockMultipartFile file = new MockMultipartFile(
+                "file", fileName, "application/pdf", "%PDF-1.4 test resume".getBytes(StandardCharsets.UTF_8));
+        String body = mockMvc.perform(multipart("/api/v1/candidates/me/resumes")
+                        .file(file)
+                        .header("Authorization", "Bearer " + candidateToken))
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        return objectMapper.readTree(body).get("id").asLong();
     }
 
     private String extractLastOtp() {
@@ -235,7 +256,8 @@ class JobPortalIntegrationTest {
         String recruiterToken = registerAndLogin(Role.RECRUITER, "Recruiter", "recruiter@example.com", "password123");
         Long jobId = createCompanyAndJob(recruiterToken, "Java Developer", "Bangalore");
         String candidateToken = registerAndLogin(Role.CANDIDATE, "Candidate", "candidate@example.com", "password123");
-        ApplicationRequest applyRequest = new ApplicationRequest("Looking forward to joining");
+        Long resumeId = uploadResume(candidateToken, "resume.pdf");
+        ApplicationRequest applyRequest = new ApplicationRequest("Looking forward to joining", resumeId);
 
         mockMvc.perform(post("/api/v1/jobs/" + jobId + "/applications")
                         .header("Authorization", "Bearer " + candidateToken)
@@ -243,7 +265,9 @@ class JobPortalIntegrationTest {
                         .content(objectMapper.writeValueAsString(applyRequest)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.jobId").value(jobId))
-                .andExpect(jsonPath("$.status").value("APPLIED"));
+                .andExpect(jsonPath("$.status").value("APPLIED"))
+                .andExpect(jsonPath("$.resumeId").value(resumeId))
+                .andExpect(jsonPath("$.resumeFileName").value("resume.pdf"));
         mockMvc.perform(post("/api/v1/jobs/" + jobId + "/applications")
                         .header("Authorization", "Bearer " + candidateToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -258,7 +282,8 @@ class JobPortalIntegrationTest {
         String recruiterToken = registerAndLogin(Role.RECRUITER, "Recruiter", "recruiter@example.com", "password123");
         Long jobId = createCompanyAndJob(recruiterToken, "Java Developer", "Bangalore");
         String candidateToken = registerAndLogin(Role.CANDIDATE, "Candidate", "candidate@example.com", "password123");
-        ApplicationRequest applyRequest = new ApplicationRequest("Cover note");
+        Long resumeId = uploadResume(candidateToken, "resume.pdf");
+        ApplicationRequest applyRequest = new ApplicationRequest("Cover note", resumeId);
         String applyBody = mockMvc.perform(post("/api/v1/jobs/" + jobId + "/applications")
                         .header("Authorization", "Bearer " + candidateToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -316,7 +341,8 @@ class JobPortalIntegrationTest {
         String recruiterToken = registerAndLogin(Role.RECRUITER, "Recruiter", "recruiter@example.com", "password123");
         Long jobId = createCompanyAndJob(recruiterToken, "Java Developer", "Bangalore");
         String candidateToken = registerAndLogin(Role.CANDIDATE, "Candidate", "candidate@example.com", "password123");
-        ApplicationRequest applyRequest = new ApplicationRequest("Cover note");
+        Long resumeId = uploadResume(candidateToken, "resume.pdf");
+        ApplicationRequest applyRequest = new ApplicationRequest("Cover note", resumeId);
         String applyBody = mockMvc.perform(post("/api/v1/jobs/" + jobId + "/applications")
                         .header("Authorization", "Bearer " + candidateToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -343,7 +369,8 @@ class JobPortalIntegrationTest {
         String recruiterToken = registerAndLogin(Role.RECRUITER, "Recruiter", "recruiter@example.com", "password123");
         Long jobId = createCompanyAndJob(recruiterToken, "Java Developer", "Bangalore");
         String candidateToken = registerAndLogin(Role.CANDIDATE, "Candidate", "candidate@example.com", "password123");
-        ApplicationRequest applyRequest = new ApplicationRequest("Cover note");
+        Long resumeId = uploadResume(candidateToken, "resume.pdf");
+        ApplicationRequest applyRequest = new ApplicationRequest("Cover note", resumeId);
         String applyBody = mockMvc.perform(post("/api/v1/jobs/" + jobId + "/applications")
                         .header("Authorization", "Bearer " + candidateToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -497,5 +524,42 @@ class JobPortalIntegrationTest {
                 .get()
                 .extracting(User::getEmailVerified)
                 .isEqualTo(true);
+    }
+
+    @Test
+    void recruiter_whenCandidateSoftDeletesResume_canStillViewAndDownload() throws Exception {
+        String recruiterToken = registerAndLogin(Role.RECRUITER, "Recruiter", "recruiter@example.com", "password123");
+        Long jobId = createCompanyAndJob(recruiterToken, "Java Developer", "Bangalore");
+        String candidateToken = registerAndLogin(Role.CANDIDATE, "Candidate", "candidate@example.com", "password123");
+        Long resumeId = uploadResume(candidateToken, "cv.pdf");
+        String applyBody = mockMvc.perform(post("/api/v1/jobs/" + jobId + "/applications")
+                        .header("Authorization", "Bearer " + candidateToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new ApplicationRequest("Cover note", resumeId))))
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        Long applicationId = objectMapper.readTree(applyBody).get("id").asLong();
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/v1/candidates/me/resumes/" + resumeId)
+                        .header("Authorization", "Bearer " + candidateToken))
+                .andExpect(status().isOk());
+
+        assertThat(resumeRepository.findById(resumeId)).isPresent()
+                .get()
+                .extracting("deleted")
+                .isEqualTo(true);
+
+        mockMvc.perform(get("/api/v1/jobs/" + jobId + "/applications")
+                        .header("Authorization", "Bearer " + recruiterToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].resumeId").value(resumeId))
+                .andExpect(jsonPath("$.content[0].resumeFileName").value("cv.pdf"));
+
+        mockMvc.perform(get("/api/v1/applications/" + applicationId + "/resume")
+                        .header("Authorization", "Bearer " + recruiterToken))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().contentType(MediaType.APPLICATION_PDF));
     }
 }

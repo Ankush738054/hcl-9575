@@ -5,19 +5,23 @@ import org.hcl.backend.dto.ApplicationResponse;
 import org.hcl.backend.dto.RecruiterApplicantResponse;
 import org.hcl.backend.entity.Application;
 import org.hcl.backend.entity.Job;
+import org.hcl.backend.entity.Resume;
 import org.hcl.backend.entity.User;
 import org.springframework.stereotype.Component;
 
 @Component
 public class ApplicationMapper {
-    public Application toEntity(Job job, User candidate, ApplicationRequest request){
+    public Application toEntity(Job job, User candidate, Resume resume, ApplicationRequest request) {
         Application application = new Application();
         application.setJob(job);
         application.setCandidate(candidate);
+        application.setResume(resume);
         application.setCoverNote(request.coverNote());
         return application;
     }
-    public ApplicationResponse toResponse(Application application){
+
+    public ApplicationResponse toResponse(Application application) {
+        Resume resume = application.getResume();
         return new ApplicationResponse(
                 application.getId(),
                 application.getJob().getId(),
@@ -25,10 +29,14 @@ public class ApplicationMapper {
                 application.getJob().getCompany().getName(),
                 application.getStatus(),
                 application.getCoverNote(),
-                application.getAppliedAt()
+                application.getAppliedAt(),
+                resume != null ? resume.getId() : null,
+                resume != null ? resume.getOriginalFileName() : null
         );
     }
-    public RecruiterApplicantResponse toApplicantResponse(Application application){
+
+    public RecruiterApplicantResponse toApplicantResponse(Application application) {
+        Resume resume = application.getResume();
         return new RecruiterApplicantResponse(
                 application.getId(),
                 application.getCandidate().getFullName(),
@@ -36,7 +44,9 @@ public class ApplicationMapper {
                 application.getStatus(),
                 application.getCoverNote(),
                 application.getRecruiterNote(),
-                application.getAppliedAt()
+                application.getAppliedAt(),
+                resume != null ? resume.getId() : null,
+                resume != null ? resume.getOriginalFileName() : null
         );
     }
 }
