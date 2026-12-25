@@ -9,6 +9,7 @@ RUN mvn -B clean package -DskipTests
 # Stage 2: sirf JAR chalao
 FROM eclipse-temurin:21-jre
 WORKDIR /app
+RUN mkdir -p /app/uploads
 COPY --from=build /app/target/*.jar app.jar
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

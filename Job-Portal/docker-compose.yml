@@ -35,6 +35,9 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD}
       MAIL_FROM: ${MAIL_FROM:-${MAIL_USERNAME}}
       APP_FRONTEND_URL: ${APP_FRONTEND_URL:-http://localhost:3001}
+      APP_STORAGE_DIR: /app/uploads
+    volumes:
+      - uploads_data:/app/uploads
   frontend:
     build: ./Frontend
     restart: unless-stopped
@@ -45,3 +48,4 @@ services:
 
 volumes:
   db_data:
+  uploads_data:

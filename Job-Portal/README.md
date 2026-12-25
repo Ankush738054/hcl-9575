@@ -104,6 +104,7 @@ Create a local `.env` file in the `Job-Portal` directory for Docker Compose. Use
 | `ADMIN_PASSWORD` | Initial administrator password | `<admin-password>` |
 | `CORS_ALLOWED_ORIGIN` | Allowed frontend origin; defaults to `http://localhost:5173` | `<frontend-origin>` |
 | `APP_FRONTEND_URL` | Public frontend base URL used in password reset links; Docker defaults to `http://localhost:3001` | `<public-frontend-url>` |
+| `APP_STORAGE_DIR` | Local folder for uploaded resumes and images; defaults to `./uploads` (`docker-compose` uses `/app/uploads`) | `/app/uploads` |
 | `MAIL_HOST` | SMTP host; defaults to `smtp.gmail.com` | `smtp.gmail.com` |
 | `MAIL_PORT` | SMTP port; defaults to `587` | `587` |
 | `MAIL_USERNAME` | Gmail address used for SMTP authentication | `<gmail-address>` |
@@ -137,6 +138,31 @@ ALTER TABLE users ADD COLUMN email_verified BOOLEAN NOT NULL DEFAULT TRUE;
 ```
 
 3. Start the new backend. New registrations will explicitly set `email_verified = false`, and `AdminSeed` will ensure the seeded admin user is marked verified.
+
+## v2.1 Features & Existing Database Upgrade
+
+v2.1 adds PDF resume management (max 2 per candidate, 2MB max per file, 3MB max request), apply-with-resume, richer candidate/recruiter profile fields (`about`, `location`, `linkedinUrl`, `githubUrl`, `portfolioUrl`, `designation`), and JPG/PNG image uploads (profile photo, cover image, company logo/cover).
+
+### Upgrade Steps (v2.0 → v2.1)
+
+1. **Back up the MySQL database** (e.g., with `mysqldump`).
+2. Run the three SQL migration scripts in order **BEFORE** starting the new backend:
+   1. `Backend/src/main/resources/db/migration/v2_1_resumes.sql`
+   2. `Backend/src/main/resources/db/migration/v2_1_profiles.sql`
+   3. `Backend/src/main/resources/db/migration/v2_1_images.sql`
+3. Start the updated stack with `docker compose up -d --build`.
+
+### Uploads Volume & Backup
+
+Uploaded files are persisted in the Docker named volume `uploads_data` mounted at `/app/uploads` inside the `backend` container.
+
+Example backup command:
+
+```bash
+docker run --rm -v <project-name>_uploads_data:/data:ro -v "$(pwd)":/backup alpine tar czf /backup/uploads-backup.tar.gz -C /data .
+```
+
+> **Warning:** `docker compose down -v` removes **both** the database volume (`db_data`) and the uploaded files volume (`uploads_data`). This permanently deletes all database records and uploaded resumes/images.
 
 The Docker Compose file sets `DB_USERNAME` to `root`. The backend also reads optional `.env` properties during local development.
 
@@ -259,10 +285,25 @@ Vite runs on the default Vite port `5173`. It proxies `/api/v1` requests to `htt
 | `PUT` | `/api/v1/recruiters/me/company` | Recruiter | Create or update the recruiter company |
 | `GET` | `/api/v1/candidates/me` | Candidate | Get the candidate profile |
 | `PUT` | `/api/v1/candidates/me` | Candidate | Create or update the candidate profile |
-| `POST` | `/api/v1/jobs/{jobId}/applications` | Candidate | Apply to a job |
+| `POST` | `/api/v1/candidates/me/resumes` | Candidate | Upload a PDF resume (max 2, 2MB each) |
+| `GET` | `/api/v1/candidates/me/resumes` | Candidate | List non-deleted resumes (newest first) |
+| `GET` | `/api/v1/candidates/me/resumes/{id}/download` | Candidate | Download own resume PDF |
+| `DELETE` | `/api/v1/candidates/me/resumes/{id}` | Candidate | Delete (or soft-delete if used) a resume |
+| `PUT` / `GET` / `DELETE` | `/api/v1/candidates/me/photo` | Candidate | Upload, view, or remove profile photo |
+| `PUT` / `GET` / `DELETE` | `/api/v1/candidates/me/cover` | Candidate | Upload, view, or remove cover image |
+| `GET` / `PUT` | `/api/v1/recruiters/me/profile` | Recruiter | Get or update recruiter designation |
+| `PUT` / `GET` / `DELETE` | `/api/v1/recruiters/me/photo` | Recruiter | Upload, view, or remove recruiter photo |
+| `PUT` / `DELETE` | `/api/v1/recruiters/me/company/logo` | Recruiter | Upload or remove company logo |
+| `PUT` / `DELETE` | `/api/v1/recruiters/me/company/cover` | Recruiter | Upload or remove company cover |
+| `GET` | `/api/v1/companies/{id}/logo` | Public | Fetch company logo image |
+| `GET` | `/api/v1/companies/{id}/cover` | Public | Fetch company cover image |
+| `POST` | `/api/v1/jobs/{jobId}/applications` | Candidate | Apply to a job (requires `resumeId`) |
 | `GET` | `/api/v1/applications/me` | Candidate | List candidate applications |
 | `PATCH` | `/api/v1/applications/{id}/withdraw` | Candidate | Withdraw an application |
 | `GET` | `/api/v1/jobs/{jobId}/applications` | Recruiter | List applicants for a job |
+| `GET` | `/api/v1/applications/{id}/resume` | Recruiter | Download applicant resume PDF |
+| `GET` | `/api/v1/applications/{id}/candidate-photo` | Recruiter | View applicant profile photo |
+| `GET` | `/api/v1/applications/{id}/candidate-cover` | Recruiter | View applicant cover image |
 | `PATCH` | `/api/v1/applications/{id}/status` | Recruiter | Update an application status |
 | `GET` | `/api/v1/admin/users` | Admin | List and filter users |
 | `PATCH` | `/api/v1/admin/users/{id}/status` | Admin | Activate or deactivate a user |
