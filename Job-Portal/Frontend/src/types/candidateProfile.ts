@@ -5,8 +5,15 @@ export type CandidateProfileRequest = {
   skills: string | null
   experienceYears: number | null
   education: string | null
+  about: string | null
+  location: string | null
+  linkedinUrl: string | null
+  githubUrl: string | null
+  portfolioUrl: string | null
 }
 
 export type CandidateProfileResponse = CandidateProfileRequest & {
   id: number
+  hasPhoto: boolean
+  hasCover: boolean
 }

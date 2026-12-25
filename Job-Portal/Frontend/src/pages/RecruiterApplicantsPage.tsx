@@ -7,6 +7,7 @@ import { toApiError } from '../api/client'
 import { downloadApplicantResume } from '../api/resumes'
 import { getJobById } from '../api/jobs'
 import { PageContainer } from '../components/layout/PageContainer'
+import { CandidateAvatar } from '../components/profile/CandidateAvatar'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -186,14 +187,21 @@ function ApplicantCard({
   return (
     <Card className="space-y-5 hover:border-border hover:shadow-none">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <h2 className="break-words text-lg font-bold text-text">
-            {applicant.candidateName}
-          </h2>
-          <p className="mt-1 flex items-center gap-2 break-all text-sm text-muted">
-            <Mail aria-hidden="true" className="shrink-0" size={15} />
-            {applicant.candidateEmail}
-          </p>
+        <div className="flex min-w-0 items-center gap-3">
+          <CandidateAvatar
+            applicationId={applicant.applicationId}
+            candidateName={applicant.candidateName}
+            hasPhoto={applicant.hasCandidatePhoto}
+          />
+          <div className="min-w-0">
+            <h2 className="break-words text-lg font-bold text-text">
+              {applicant.candidateName}
+            </h2>
+            <p className="mt-1 flex items-center gap-2 break-all text-sm text-muted">
+              <Mail aria-hidden="true" className="shrink-0" size={15} />
+              {applicant.candidateEmail}
+            </p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {applicant.resumeId !== null && (

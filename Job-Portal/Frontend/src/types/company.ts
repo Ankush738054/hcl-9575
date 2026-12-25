@@ -8,4 +8,6 @@ export type CompanyRequest = {
 
 export type CompanyResponse = CompanyRequest & {
   id: number
+  logoUrl: string | null
+  coverUrl: string | null
 }

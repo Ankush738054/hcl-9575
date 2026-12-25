@@ -1,5 +1,5 @@
-// Presents a job's backend-provided details and an optional application action.
-import type { ReactNode } from 'react'
+// Presents a job's backend-provided details, company media, and an optional application action.
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   Banknote,
   BriefcaseBusiness,
@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import type { JobResponse } from '../../types/job'
 import { formatSalary } from '../../utils/formatSalary'
+import { resolveApiUrl } from '../../utils/resolveApiUrl'
 import { splitSkills } from '../../utils/splitSkills'
 import { timeAgo } from '../../utils/timeAgo'
 import { Badge } from '../ui/Badge'
@@ -57,13 +58,28 @@ function DetailItem({
 
 export function JobDetailView({ job, actionSlot }: JobDetailViewProps) {
   const skills = splitSkills(job.skillsRequired)
+  const coverUrl = resolveApiUrl(`/api/v1/companies/${job.companyId}/cover`)
+  const [coverFailed, setCoverFailed] = useState(false)
+
+  useEffect(() => {
+    setCoverFailed(false)
+  }, [coverUrl])
 
   return (
     <article className="space-y-6">
-      <header className="rounded-card border border-border bg-surface p-6 sm:p-8">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
+      <header className="overflow-hidden rounded-card border border-border bg-surface">
+        {coverUrl && !coverFailed && (
+          <img
+            src={coverUrl}
+            alt={`${job.companyName} cover`}
+            className="h-40 w-full border-b border-border object-cover sm:h-52"
+            onError={() => setCoverFailed(true)}
+          />
+        )}
+        <div className="flex flex-col gap-6 p-6 sm:flex-row sm:items-start sm:p-8">
           <CompanyAvatar
             companyName={job.companyName}
+            logoUrl={job.companyLogoUrl}
             size="lg"
             className="shrink-0 text-lg"
           />
@@ -165,7 +181,10 @@ export function JobDetailView({ job, actionSlot }: JobDetailViewProps) {
         <aside className="h-fit rounded-card border border-border bg-surface p-6">
           <h2 className="text-lg font-bold text-text">Company</h2>
           <div className="mt-5 flex items-center gap-3">
-            <CompanyAvatar companyName={job.companyName} />
+            <CompanyAvatar
+              companyName={job.companyName}
+              logoUrl={job.companyLogoUrl}
+            />
             <p className="break-words text-sm font-semibold text-text">
               {job.companyName}
             </p>

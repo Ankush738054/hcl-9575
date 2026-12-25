@@ -28,6 +28,7 @@ export type RecruiterApplicantResponse = {
   appliedAt: string
   resumeId: number | null
   resumeFileName: string | null
+  hasCandidatePhoto: boolean
 }
 
 export type StatusUpdateRequest = {

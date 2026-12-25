@@ -92,7 +92,10 @@ export function JobCard(props: JobCardProps) {
         />
       )}
       <div className="flex w-full items-start gap-4">
-        <CompanyAvatar companyName={details.companyName} />
+        <CompanyAvatar
+          companyName={details.companyName}
+          logoUrl={details.job?.companyLogoUrl}
+        />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
             <h3 className="line-clamp-2 text-base font-bold leading-6 text-text transition-colors duration-150 group-hover:text-accent-text">

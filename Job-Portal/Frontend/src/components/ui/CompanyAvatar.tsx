@@ -1,6 +1,10 @@
-// Shows deterministic initials and a soft, name-derived company color.
+// Shows a company logo image with deterministic initials fallback on missing or failed loads.
+import { useEffect, useState } from 'react'
+import { resolveApiUrl } from '../../utils/resolveApiUrl'
+
 export type CompanyAvatarProps = {
   companyName: string
+  logoUrl?: string | null
   size?: 'sm' | 'md' | 'lg'
   className?: string
 }
@@ -50,9 +54,28 @@ function getColorIndex(companyName: string): number {
 
 export function CompanyAvatar({
   companyName,
+  logoUrl,
   size = 'md',
   className = '',
 }: CompanyAvatarProps) {
+  const resolvedUrl = resolveApiUrl(logoUrl)
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+
+  useEffect(() => {
+    setFailedUrl(null)
+  }, [resolvedUrl])
+
+  if (resolvedUrl && failedUrl !== resolvedUrl) {
+    return (
+      <img
+        src={resolvedUrl}
+        alt={`${companyName || 'Company'} logo`}
+        className={`shrink-0 rounded-control border border-border bg-surface object-cover ${sizeClasses[size]} ${className}`}
+        onError={() => setFailedUrl(resolvedUrl)}
+      />
+    )
+  }
+
   return (
     <span
       role="img"

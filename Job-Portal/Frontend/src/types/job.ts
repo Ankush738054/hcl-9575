@@ -15,6 +15,7 @@ export type JobResponse = {
   status: JobStatus
   companyName: string
   companyId: number
+  companyLogoUrl: string | null
   createdAt: string
 }
 
