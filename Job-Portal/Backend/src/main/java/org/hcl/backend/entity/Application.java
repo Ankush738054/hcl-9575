@@ -14,6 +14,9 @@ public class Application extends BaseEntity{
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "candidate_id",nullable = false)
     private User candidate;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "resume_id")
+    private Resume resume;
     @Enumerated(EnumType.STRING)
     private ApplicationStatus status = ApplicationStatus.APPLIED;
     @Column(columnDefinition = "TEXT")
@@ -45,6 +48,14 @@ public class Application extends BaseEntity{
 
     public void setCandidate(User candidate) {
         this.candidate = candidate;
+    }
+
+    public Resume getResume() {
+        return resume;
+    }
+
+    public void setResume(Resume resume) {
+        this.resume = resume;
     }
 
     public ApplicationStatus getStatus() {
