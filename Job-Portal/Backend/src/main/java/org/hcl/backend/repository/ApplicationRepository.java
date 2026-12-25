@@ -24,6 +24,7 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
     List<JobApplicationCount> countByJobIds(@Param("jobIds") List<Long> jobIds);
     boolean existsByJobAndCandidate(Job job, User candidate);
     boolean existsByJobIdAndCandidateId(Long jobId, Long candidateId);
+    boolean existsByResumeId(Long resumeId);
     @EntityGraph(attributePaths = {"job", "job.company"})
     Page<Application> findByCandidateId(Long candidateId, Pageable pageable);
     @EntityGraph(attributePaths = {"candidate"})
