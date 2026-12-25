@@ -49,7 +49,7 @@ class CandidateProfileServiceImplTest {
         CandidateProfile profile = new CandidateProfile();
         CandidateProfileResponse response = new CandidateProfileResponse(
                 10L, "9876543210", "Java Dev", "Java, Spring", 3, "B.Tech",
-                "About me", "Bangalore", "https://linkedin.com/in/alice", "https://github.com/alice", null);
+                "About me", "Bangalore", "https://linkedin.com/in/alice", "https://github.com/alice", null, false, false);
         when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
         when(candidateProfileRepository.findByUser(candidate)).thenReturn(Optional.empty());
         when(candidateProfileMapper.toEntity(request)).thenReturn(profile);
@@ -78,7 +78,7 @@ class CandidateProfileServiceImplTest {
         existing.setUser(candidate);
         CandidateProfileResponse response = new CandidateProfileResponse(
                 10L, "9876543210", "Senior Java Dev", "Java, Spring", 5, "B.Tech",
-                "Updated bio", "Mumbai", null, "https://github.com/alice", "https://alice.dev");
+                "Updated bio", "Mumbai", null, "https://github.com/alice", "https://alice.dev", false, false);
         when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
         when(candidateProfileRepository.findByUser(candidate)).thenReturn(Optional.of(existing));
         when(candidateProfileRepository.save(existing)).thenReturn(existing);

@@ -88,7 +88,7 @@ class RecruiterJobControllerTest {
                 10L, "Java Engineer", "Spring Boot role", "Bangalore",
                 JobType.FULL_TIME, new BigDecimal("50000"), new BigDecimal("90000"),
                 2, "Java", LocalDate.now().plusDays(10), JobStatus.OPEN,
-                "Acme Corp", 5L, LocalDateTime.now());
+                "Acme Corp", 5L, null, LocalDateTime.now());
         PageResponse<RecruiterJobResponse> page = new PageResponse<>(
                 List.of(new RecruiterJobResponse(job, 3L)), 0, 10, 1, 1, true);
         when(jobService.getRecruiterJobs(eq("recruiter@example.com"), any(Pageable.class))).thenReturn(page);

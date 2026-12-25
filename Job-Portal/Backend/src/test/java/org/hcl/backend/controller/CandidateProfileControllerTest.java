@@ -9,6 +9,7 @@ import org.hcl.backend.security.JwtAccessDeniedHandler;
 import org.hcl.backend.security.JwtAuthenticationEntryPoint;
 import org.hcl.backend.security.JwtUtil;
 import org.hcl.backend.service.CandidateProfileService;
+import org.hcl.backend.service.ImageService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
@@ -47,6 +48,9 @@ class CandidateProfileControllerTest {
     private CandidateProfileService candidateProfileService;
 
     @MockitoBean
+    private ImageService imageService;
+
+    @MockitoBean
     private JwtUtil jwtUtil;
 
     @MockitoBean
@@ -67,7 +71,7 @@ class CandidateProfileControllerTest {
         mockUser("candidate-token", "candidate@example.com", "CANDIDATE");
         CandidateProfileResponse response = new CandidateProfileResponse(
                 1L, "9876543210", "Java Dev", "Java, Spring", 3, "B.Tech",
-                "About me", "Bangalore", "https://linkedin.com/in/alice", null, null);
+                "About me", "Bangalore", "https://linkedin.com/in/alice", null, null, false, false);
         when(candidateProfileService.getMyProfile("candidate@example.com")).thenReturn(response);
 
         mockMvc.perform(get("/api/v1/candidates/me")
@@ -87,7 +91,7 @@ class CandidateProfileControllerTest {
                 "About me", "Bangalore", "https://linkedin.com/in/alice", "https://github.com/alice", "");
         CandidateProfileResponse response = new CandidateProfileResponse(
                 1L, "9876543210", "Java Dev", "Java, Spring", 3, "B.Tech",
-                "About me", "Bangalore", "https://linkedin.com/in/alice", "https://github.com/alice", null);
+                "About me", "Bangalore", "https://linkedin.com/in/alice", "https://github.com/alice", null, false, false);
         when(candidateProfileService.saveMyProfile(eq("candidate@example.com"), any(CandidateProfileRequest.class)))
                 .thenReturn(new CandidateProfileSaveResult(response, true));
 
@@ -107,7 +111,7 @@ class CandidateProfileControllerTest {
                 null, null, null, null, null);
         CandidateProfileResponse response = new CandidateProfileResponse(
                 1L, "9876543210", "Senior Java Dev", "Java, Spring", 5, "B.Tech",
-                null, null, null, null, null);
+                null, null, null, null, null, false, false);
         when(candidateProfileService.saveMyProfile(eq("candidate@example.com"), any(CandidateProfileRequest.class)))
                 .thenReturn(new CandidateProfileSaveResult(response, false));
 
@@ -163,5 +167,38 @@ class CandidateProfileControllerTest {
                         .header("Authorization", "Bearer recruiter-token"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
+    }
+
+    @Test
+    void uploadPhoto_whenMissingFilePart_returns400() throws Exception {
+        mockUser("candidate-token", "candidate@example.com", "CANDIDATE");
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(
+                        org.springframework.http.HttpMethod.PUT, "/api/v1/candidates/me/photo")
+                        .header("Authorization", "Bearer candidate-token"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void uploadPhoto_whenNotMultipart_returns415() throws Exception {
+        mockUser("candidate-token", "candidate@example.com", "CANDIDATE");
+
+        mockMvc.perform(put("/api/v1/candidates/me/photo")
+                        .header("Authorization", "Bearer candidate-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isUnsupportedMediaType());
+    }
+
+    @Test
+    void candidateImageEndpoints_whenRecruiterRole_return403() throws Exception {
+        mockUser("recruiter-token", "recruiter@example.com", "RECRUITER");
+
+        mockMvc.perform(get("/api/v1/candidates/me/photo")
+                        .header("Authorization", "Bearer recruiter-token"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/v1/candidates/me/cover")
+                        .header("Authorization", "Bearer recruiter-token"))
+                .andExpect(status().isForbidden());
     }
 }

@@ -40,10 +40,14 @@ public class RecruiterProfileServiceImpl implements RecruiterProfileService {
     }
 
     private RecruiterProfileResponse toResponse(User user) {
+        boolean hasPhoto = user.getPhotoFileName() != null && !user.getPhotoFileName().isBlank();
+        boolean hasCover = user.getCoverFileName() != null && !user.getCoverFileName().isBlank();
         return new RecruiterProfileResponse(
                 user.getFullName(),
                 user.getEmail(),
-                user.getDesignation()
+                user.getDesignation(),
+                hasPhoto,
+                hasCover
         );
     }
 }

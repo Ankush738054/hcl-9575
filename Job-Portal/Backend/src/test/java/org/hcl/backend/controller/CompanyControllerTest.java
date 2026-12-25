@@ -9,6 +9,7 @@ import org.hcl.backend.security.JwtAccessDeniedHandler;
 import org.hcl.backend.security.JwtAuthenticationEntryPoint;
 import org.hcl.backend.security.JwtUtil;
 import org.hcl.backend.service.CompanyService;
+import org.hcl.backend.service.ImageService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
@@ -47,6 +48,9 @@ class CompanyControllerTest {
     private CompanyService companyService;
 
     @MockitoBean
+    private ImageService imageService;
+
+    @MockitoBean
     private JwtUtil jwtUtil;
 
     @MockitoBean
@@ -65,7 +69,7 @@ class CompanyControllerTest {
     @Test
     void getMyCompany_whenRecruiterRole_returns200() throws Exception {
         mockUser("recruiter-token", "recruiter@example.com", "RECRUITER");
-        CompanyResponse response = new CompanyResponse(5L, "Acme Corp", "Tech company", "https://acme.example.com", "Bangalore");
+        CompanyResponse response = new CompanyResponse(5L, "Acme Corp", "Tech company", "https://acme.example.com", "Bangalore", null, null);
         when(companyService.getMyCompany("recruiter@example.com")).thenReturn(response);
 
         mockMvc.perform(get("/api/v1/recruiters/me/company")
@@ -79,7 +83,7 @@ class CompanyControllerTest {
     void saveMyCompany_whenCreated_returns201() throws Exception {
         mockUser("recruiter-token", "recruiter@example.com", "RECRUITER");
         CompanyRequest request = new CompanyRequest("Acme Corp", "Tech company", "https://acme.example.com", "Bangalore");
-        CompanyResponse response = new CompanyResponse(5L, "Acme Corp", "Tech company", "https://acme.example.com", "Bangalore");
+        CompanyResponse response = new CompanyResponse(5L, "Acme Corp", "Tech company", "https://acme.example.com", "Bangalore", null, null);
         when(companyService.saveMyCompany(eq("recruiter@example.com"), any(CompanyRequest.class)))
                 .thenReturn(new CompanySaveResult(response, true));
 
@@ -95,7 +99,7 @@ class CompanyControllerTest {
     void saveMyCompany_whenUpdated_returns200() throws Exception {
         mockUser("recruiter-token", "recruiter@example.com", "RECRUITER");
         CompanyRequest request = new CompanyRequest("Acme Updated", "Product company", "https://acme.example.com", "Pune");
-        CompanyResponse response = new CompanyResponse(5L, "Acme Updated", "Product company", "https://acme.example.com", "Pune");
+        CompanyResponse response = new CompanyResponse(5L, "Acme Updated", "Product company", "https://acme.example.com", "Pune", null, null);
         when(companyService.saveMyCompany(eq("recruiter@example.com"), any(CompanyRequest.class)))
                 .thenReturn(new CompanySaveResult(response, false));
 

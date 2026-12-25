@@ -7,6 +7,7 @@ import org.hcl.backend.security.CustomUserDetailsService;
 import org.hcl.backend.security.JwtAccessDeniedHandler;
 import org.hcl.backend.security.JwtAuthenticationEntryPoint;
 import org.hcl.backend.security.JwtUtil;
+import org.hcl.backend.service.ImageService;
 import org.hcl.backend.service.RecruiterProfileService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,6 +47,9 @@ class RecruiterProfileControllerTest {
     private RecruiterProfileService recruiterProfileService;
 
     @MockitoBean
+    private ImageService imageService;
+
+    @MockitoBean
     private JwtUtil jwtUtil;
 
     @MockitoBean
@@ -64,7 +68,7 @@ class RecruiterProfileControllerTest {
     @Test
     void getMyProfile_whenRecruiterRole_returns200() throws Exception {
         mockUser("recruiter-token", "bob@acme.com", "RECRUITER");
-        RecruiterProfileResponse response = new RecruiterProfileResponse("Bob", "bob@acme.com", "Talent Lead");
+        RecruiterProfileResponse response = new RecruiterProfileResponse("Bob", "bob@acme.com", "Talent Lead", false, false);
         when(recruiterProfileService.getMyProfile("bob@acme.com")).thenReturn(response);
 
         mockMvc.perform(get("/api/v1/recruiters/me/profile")
@@ -79,7 +83,7 @@ class RecruiterProfileControllerTest {
     void updateMyProfile_whenRecruiterRole_returns200() throws Exception {
         mockUser("recruiter-token", "bob@acme.com", "RECRUITER");
         RecruiterProfileRequest request = new RecruiterProfileRequest("Hiring Manager");
-        RecruiterProfileResponse response = new RecruiterProfileResponse("Bob", "bob@acme.com", "Hiring Manager");
+        RecruiterProfileResponse response = new RecruiterProfileResponse("Bob", "bob@acme.com", "Hiring Manager", false, false);
         when(recruiterProfileService.updateMyProfile(eq("bob@acme.com"), any(RecruiterProfileRequest.class)))
                 .thenReturn(response);
 

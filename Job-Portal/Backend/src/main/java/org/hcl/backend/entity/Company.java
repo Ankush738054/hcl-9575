@@ -15,6 +15,12 @@ public class Company extends BaseEntity{
     private String website;
     private String location;
 
+    @Column(name = "logo_file_name", length = 255)
+    private String logoFileName;
+
+    @Column(name = "cover_file_name", length = 255)
+    private String coverFileName;
+
     public Company() {
     }
 
@@ -56,5 +62,21 @@ public class Company extends BaseEntity{
 
     public void setLocation(String location) {
         this.location = location;
+    }
+
+    public String getLogoFileName() {
+        return logoFileName;
+    }
+
+    public void setLogoFileName(String logoFileName) {
+        this.logoFileName = logoFileName;
+    }
+
+    public String getCoverFileName() {
+        return coverFileName;
+    }
+
+    public void setCoverFileName(String coverFileName) {
+        this.coverFileName = coverFileName;
     }
 }

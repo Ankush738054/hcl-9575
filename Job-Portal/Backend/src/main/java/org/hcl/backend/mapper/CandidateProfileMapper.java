@@ -3,11 +3,15 @@ package org.hcl.backend.mapper;
 import org.hcl.backend.dto.CandidateProfileRequest;
 import org.hcl.backend.dto.CandidateProfileResponse;
 import org.hcl.backend.entity.CandidateProfile;
+import org.hcl.backend.entity.User;
 import org.springframework.stereotype.Component;
 
 @Component
 public class CandidateProfileMapper {
     public CandidateProfileResponse toResponse(CandidateProfile candidateProfile) {
+        User user = candidateProfile.getUser();
+        boolean hasPhoto = user != null && user.getPhotoFileName() != null && !user.getPhotoFileName().isBlank();
+        boolean hasCover = user != null && user.getCoverFileName() != null && !user.getCoverFileName().isBlank();
         return new CandidateProfileResponse(
                 candidateProfile.getId(),
                 candidateProfile.getPhone(),
@@ -19,7 +23,9 @@ public class CandidateProfileMapper {
                 candidateProfile.getLocation(),
                 candidateProfile.getLinkedinUrl(),
                 candidateProfile.getGithubUrl(),
-                candidateProfile.getPortfolioUrl()
+                candidateProfile.getPortfolioUrl(),
+                hasPhoto,
+                hasCover
         );
     }
 

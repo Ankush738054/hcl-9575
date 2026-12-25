@@ -11,6 +11,8 @@ public record CandidateProfileResponse(
         String location,
         String linkedinUrl,
         String githubUrl,
-        String portfolioUrl
+        String portfolioUrl,
+        boolean hasPhoto,
+        boolean hasCover
 ) {
 }

@@ -37,16 +37,21 @@ public class ApplicationMapper {
 
     public RecruiterApplicantResponse toApplicantResponse(Application application) {
         Resume resume = application.getResume();
+        User candidate = application.getCandidate();
+        boolean hasCandidatePhoto = candidate != null
+                && candidate.getPhotoFileName() != null
+                && !candidate.getPhotoFileName().isBlank();
         return new RecruiterApplicantResponse(
                 application.getId(),
-                application.getCandidate().getFullName(),
-                application.getCandidate().getEmail(),
+                candidate.getFullName(),
+                candidate.getEmail(),
                 application.getStatus(),
                 application.getCoverNote(),
                 application.getRecruiterNote(),
                 application.getAppliedAt(),
                 resume != null ? resume.getId() : null,
-                resume != null ? resume.getOriginalFileName() : null
+                resume != null ? resume.getOriginalFileName() : null,
+                hasCandidatePhoto
         );
     }
 }

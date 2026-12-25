@@ -45,7 +45,7 @@ class CompanyServiceImplTest {
         recruiter.setRole(Role.RECRUITER);
         CompanyRequest request = new CompanyRequest("Acme Corp", "Tech company", "https://acme.example.com", "Bangalore");
         Company company = new Company();
-        CompanyResponse response = new CompanyResponse(5L, "Acme Corp", "Tech company", "https://acme.example.com", "Bangalore");
+        CompanyResponse response = new CompanyResponse(5L, "Acme Corp", "Tech company", "https://acme.example.com", "Bangalore", null, null);
         when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
         when(companyRepository.findByRecruiter(recruiter)).thenReturn(Optional.empty());
         when(companyMapper.toEntity(request)).thenReturn(company);
@@ -69,7 +69,7 @@ class CompanyServiceImplTest {
         Company existing = new Company();
         ReflectionTestUtils.setField(existing, "id", 5L);
         existing.setRecruiter(recruiter);
-        CompanyResponse response = new CompanyResponse(5L, "Acme Updated", "Product company", "https://acme.example.com", "Pune");
+        CompanyResponse response = new CompanyResponse(5L, "Acme Updated", "Product company", "https://acme.example.com", "Pune", null, null);
         when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
         when(companyRepository.findByRecruiter(recruiter)).thenReturn(Optional.of(existing));
         when(companyRepository.save(existing)).thenReturn(existing);

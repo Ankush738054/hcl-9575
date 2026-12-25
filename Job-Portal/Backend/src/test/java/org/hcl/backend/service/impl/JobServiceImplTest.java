@@ -107,7 +107,7 @@ class JobServiceImplTest {
         JobResponse expected = new JobResponse(
                 10L, "Java Engineer", "Spring Boot backend role", "Bangalore",
                 JobType.FULL_TIME, new BigDecimal("50000"), new BigDecimal("90000"),
-                3, "Java, Spring Boot", deadline, JobStatus.OPEN, "Acme Corp", 5L, LocalDateTime.now());
+                3, "Java, Spring Boot", deadline, JobStatus.OPEN, "Acme Corp", 5L, null, LocalDateTime.now());
         when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
         when(companyRepository.findByRecruiter(recruiter)).thenReturn(Optional.of(company));
         when(jobMapper.toEntity(request, company)).thenReturn(job);
@@ -156,7 +156,7 @@ class JobServiceImplTest {
         JobResponse expected = new JobResponse(
                 10L, "Java Engineer", "Spring Boot backend role", "Bangalore",
                 JobType.FULL_TIME, new BigDecimal("60000"), new BigDecimal("100000"),
-                3, "Java, Spring Boot", deadline, JobStatus.OPEN, "Acme Corp", 5L, LocalDateTime.now());
+                3, "Java, Spring Boot", deadline, JobStatus.OPEN, "Acme Corp", 5L, null, LocalDateTime.now());
         when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
         when(jobMapper.toResponse(job)).thenReturn(expected);
 
@@ -179,7 +179,7 @@ class JobServiceImplTest {
         JobResponse expected = new JobResponse(
                 10L, "Java Engineer", "Spring Boot backend role", "Bangalore",
                 JobType.FULL_TIME, new BigDecimal("60000"), new BigDecimal("100000"),
-                3, "Java, Spring Boot", deadline, JobStatus.OPEN, "Acme Corp", 5L, LocalDateTime.now());
+                3, "Java, Spring Boot", deadline, JobStatus.OPEN, "Acme Corp", 5L, null, LocalDateTime.now());
         when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
         when(jobMapper.toResponse(job)).thenReturn(expected);
 
@@ -260,7 +260,7 @@ class JobServiceImplTest {
         JobResponse expected = new JobResponse(
                 10L, "Java Engineer", "Spring Boot backend role", "Bangalore",
                 JobType.FULL_TIME, new BigDecimal("50000"), new BigDecimal("90000"),
-                3, "Java, Spring Boot", LocalDate.now().plusDays(10), JobStatus.CLOSED, "Acme Corp", 5L, LocalDateTime.now());
+                3, "Java, Spring Boot", LocalDate.now().plusDays(10), JobStatus.CLOSED, "Acme Corp", 5L, null, LocalDateTime.now());
         when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
         when(jobMapper.toResponse(job)).thenReturn(expected);
 
@@ -281,7 +281,7 @@ class JobServiceImplTest {
         JobResponse expected = new JobResponse(
                 10L, "Java Engineer", "Spring Boot backend role", "Bangalore",
                 JobType.FULL_TIME, new BigDecimal("50000"), new BigDecimal("90000"),
-                3, "Java, Spring Boot", LocalDate.now().plusDays(10), JobStatus.CLOSED, "Acme Corp", 5L, LocalDateTime.now());
+                3, "Java, Spring Boot", LocalDate.now().plusDays(10), JobStatus.CLOSED, "Acme Corp", 5L, null, LocalDateTime.now());
         when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
         when(jobMapper.toResponse(job)).thenReturn(expected);
 
@@ -308,7 +308,7 @@ class JobServiceImplTest {
         JobResponse jobResponse = new JobResponse(
                 10L, "Java Engineer", "Spring Boot backend role", "Bangalore",
                 JobType.FULL_TIME, new BigDecimal("50000"), new BigDecimal("90000"),
-                3, "Java, Spring Boot", LocalDate.now().plusDays(10), JobStatus.OPEN, "Acme Corp", 5L, LocalDateTime.now());
+                3, "Java, Spring Boot", LocalDate.now().plusDays(10), JobStatus.OPEN, "Acme Corp", 5L, null, LocalDateTime.now());
         when(jobRepository.searchOpenJobs("java", "bangalore", JobType.FULL_TIME, JobStatus.OPEN, pageable))
                 .thenReturn(jobPage);
         when(jobMapper.toResponse(job)).thenReturn(jobResponse);
@@ -340,7 +340,7 @@ class JobServiceImplTest {
         JobResponse jobResponse = new JobResponse(
                 10L, "Java Engineer", "Spring Boot backend role", "Bangalore",
                 JobType.FULL_TIME, new BigDecimal("50000"), new BigDecimal("90000"),
-                3, "Java, Spring Boot", LocalDate.now().plusDays(10), JobStatus.OPEN, "Acme Corp", 5L, LocalDateTime.now());
+                3, "Java, Spring Boot", LocalDate.now().plusDays(10), JobStatus.OPEN, "Acme Corp", 5L, null, LocalDateTime.now());
         when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
         when(companyRepository.findByRecruiter(recruiter)).thenReturn(Optional.of(company));
         when(jobRepository.findByCompany(company, pageable)).thenReturn(jobPage);

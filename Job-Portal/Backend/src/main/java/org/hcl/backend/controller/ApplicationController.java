@@ -3,6 +3,7 @@ package org.hcl.backend.controller;
 import jakarta.validation.Valid;
 import org.hcl.backend.dto.*;
 import org.hcl.backend.service.ApplicationService;
+import org.hcl.backend.service.ImageService;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Pageable;
@@ -22,9 +23,11 @@ import java.nio.charset.StandardCharsets;
 @RequestMapping("/api/v1")
 public class ApplicationController {
     private final ApplicationService applicationService;
+    private final ImageService imageService;
 
-    public ApplicationController(ApplicationService applicationService) {
+    public ApplicationController(ApplicationService applicationService, ImageService imageService) {
         this.applicationService = applicationService;
+        this.imageService = imageService;
     }
 
     @PostMapping("jobs/{jobId}/applications")
@@ -70,6 +73,22 @@ public class ApplicationController {
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION, contentDisposition.toString())
+                .body(download.resource());
+    }
+
+    @GetMapping("/applications/{id}/candidate-photo")
+    public ResponseEntity<Resource> getCandidatePhoto(@PathVariable Long id, Authentication authentication) {
+        ImageDownload download = imageService.getApplicantCandidatePhoto(id, authentication.getName());
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(download.contentType()))
+                .body(download.resource());
+    }
+
+    @GetMapping("/applications/{id}/candidate-cover")
+    public ResponseEntity<Resource> getCandidateCover(@PathVariable Long id, Authentication authentication) {
+        ImageDownload download = imageService.getApplicantCandidateCover(id, authentication.getName());
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(download.contentType()))
                 .body(download.resource());
     }
 }

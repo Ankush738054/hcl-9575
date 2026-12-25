@@ -21,6 +21,7 @@ public record JobResponse(
         JobStatus status,
         String companyName,
         Long companyId,
+        String companyLogoUrl,
         LocalDateTime createdAt
 ) {
 }

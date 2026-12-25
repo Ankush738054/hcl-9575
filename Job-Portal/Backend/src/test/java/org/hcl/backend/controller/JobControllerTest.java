@@ -95,7 +95,7 @@ class JobControllerTest {
                 10L, "Java Engineer", "Build Spring Boot services", "Bangalore",
                 JobType.FULL_TIME, new BigDecimal("50000"), new BigDecimal("90000"),
                 2, "Java, Spring Boot", LocalDate.now().plusDays(15), JobStatus.OPEN,
-                "Acme Corp", 5L, LocalDateTime.now());
+                "Acme Corp", 5L, null, LocalDateTime.now());
         PageResponse<JobResponse> page = new PageResponse<>(List.of(job), 0, 10, 1, 1, true);
         when(jobService.searchJobs(eq("java"), eq("bangalore"), any(), any(Pageable.class))).thenReturn(page);
 
@@ -113,7 +113,7 @@ class JobControllerTest {
                 10L, "Java Engineer", "Build Spring Boot services", "Bangalore",
                 JobType.FULL_TIME, new BigDecimal("50000"), new BigDecimal("90000"),
                 2, "Java, Spring Boot", LocalDate.now().plusDays(15), JobStatus.OPEN,
-                "Acme Corp", 5L, LocalDateTime.now());
+                "Acme Corp", 5L, null, LocalDateTime.now());
         when(jobService.getJobById(10L)).thenReturn(job);
 
         mockMvc.perform(get("/api/v1/jobs/10"))
@@ -183,7 +183,7 @@ class JobControllerTest {
                 10L, "Java Engineer", "Build Spring Boot services", "Bangalore",
                 JobType.FULL_TIME, new BigDecimal("50000"), new BigDecimal("90000"),
                 2, "Java, Spring Boot", request.deadline(), JobStatus.OPEN,
-                "Acme Corp", 5L, LocalDateTime.now());
+                "Acme Corp", 5L, null, LocalDateTime.now());
         when(jobService.createJob(eq("recruiter@example.com"), any(JobRequest.class))).thenReturn(response);
 
         mockMvc.perform(post("/api/v1/jobs")
@@ -202,7 +202,7 @@ class JobControllerTest {
                 10L, "Java Engineer", "Build Spring Boot services", "Bangalore",
                 JobType.FULL_TIME, new BigDecimal("50000"), new BigDecimal("90000"),
                 2, "Java, Spring Boot", LocalDate.now().plusDays(15), JobStatus.CLOSED,
-                "Acme Corp", 5L, LocalDateTime.now());
+                "Acme Corp", 5L, null, LocalDateTime.now());
         when(jobService.closeJob(10L, "admin@example.com", Role.ADMIN)).thenReturn(response);
 
         mockMvc.perform(patch("/api/v1/jobs/10/close")
@@ -219,7 +219,7 @@ class JobControllerTest {
                 10L, "Senior Java Engineer", "Build Spring Boot services", "Bangalore",
                 JobType.FULL_TIME, new BigDecimal("70000"), new BigDecimal("110000"),
                 2, "Java, Spring Boot", request.deadline(), JobStatus.OPEN,
-                "Acme Corp", 5L, LocalDateTime.now());
+                "Acme Corp", 5L, null, LocalDateTime.now());
         when(jobService.updateJob(eq(10L), eq("recruiter@example.com"), any(JobRequest.class))).thenReturn(response);
 
         mockMvc.perform(put("/api/v1/jobs/10")

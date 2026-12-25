@@ -5,6 +5,8 @@ public record CompanyResponse(
         String name,
         String description,
         String website,
-        String location
+        String location,
+        String logoUrl,
+        String coverUrl
 ) {
 }

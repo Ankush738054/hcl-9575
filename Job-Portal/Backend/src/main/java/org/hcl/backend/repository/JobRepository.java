@@ -6,11 +6,13 @@ import org.hcl.backend.enums.JobStatus;
 import org.hcl.backend.enums.JobType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface JobRepository extends JpaRepository<Job, Long> {
+    @EntityGraph(attributePaths = {"company"})
     @Query("""
         SELECT j FROM Job j
         WHERE j.status = :status

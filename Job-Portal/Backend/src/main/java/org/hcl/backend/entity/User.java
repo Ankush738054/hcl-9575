@@ -26,6 +26,12 @@ public class User extends BaseEntity{
     @Column(length = 100)
     private String designation;
 
+    @Column(name = "photo_file_name", length = 255)
+    private String photoFileName;
+
+    @Column(name = "cover_file_name", length = 255)
+    private String coverFileName;
+
     public User() {
     }
 
@@ -83,5 +89,21 @@ public class User extends BaseEntity{
 
     public void setDesignation(String designation) {
         this.designation = designation;
+    }
+
+    public String getPhotoFileName() {
+        return photoFileName;
+    }
+
+    public void setPhotoFileName(String photoFileName) {
+        this.photoFileName = photoFileName;
+    }
+
+    public String getCoverFileName() {
+        return coverFileName;
+    }
+
+    public void setCoverFileName(String coverFileName) {
+        this.coverFileName = coverFileName;
     }
 }

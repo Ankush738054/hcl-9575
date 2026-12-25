@@ -13,6 +13,7 @@ public record RecruiterApplicantResponse(
         String recruiterNote,
         LocalDateTime appliedAt,
         Long resumeId,
-        String resumeFileName
+        String resumeFileName,
+        boolean hasCandidatePhoto
 ) {
 }

@@ -9,6 +9,10 @@ import org.springframework.stereotype.Component;
 @Component
 public class JobMapper {
     public JobResponse toResponse(Job job){
+        Company company = job.getCompany();
+        String companyLogoUrl = (company.getLogoFileName() != null && !company.getLogoFileName().isBlank())
+                ? "/api/v1/companies/" + company.getId() + "/logo"
+                : null;
         return new JobResponse(
                 job.getId(),
                 job.getTitle(),
@@ -21,8 +25,9 @@ public class JobMapper {
                 job.getSkillsRequired(),
                 job.getDeadline(),
                 job.getStatus(),
-                job.getCompany().getName(),
-                job.getCompany().getId(),
+                company.getName(),
+                company.getId(),
+                companyLogoUrl,
                 job.getCreatedAt()
         );
     }

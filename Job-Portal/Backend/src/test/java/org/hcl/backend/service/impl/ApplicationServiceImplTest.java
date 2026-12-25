@@ -300,7 +300,7 @@ class ApplicationServiceImplTest {
         Pageable pageable = PageRequest.of(0, 10);
         Page<Application> page = new PageImpl<>(List.of(application), pageable, 1);
         RecruiterApplicantResponse applicantResponse = new RecruiterApplicantResponse(
-                100L, "Alice", "alice@example.com", ApplicationStatus.APPLIED, "Cover note", null, LocalDateTime.now(), null, null);
+                100L, "Alice", "alice@example.com", ApplicationStatus.APPLIED, "Cover note", null, LocalDateTime.now(), null, null, false);
         when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
         when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
         when(applicationRepository.findByJobId(10L, pageable)).thenReturn(page);
@@ -335,7 +335,7 @@ class ApplicationServiceImplTest {
         application.setStatus(ApplicationStatus.APPLIED);
         StatusUpdateRequest request = new StatusUpdateRequest(ApplicationStatus.UNDER_REVIEW, "Strong profile");
         RecruiterApplicantResponse expected = new RecruiterApplicantResponse(
-                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Strong profile", LocalDateTime.now(), null, null);
+                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Strong profile", LocalDateTime.now(), null, null, false);
         when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
         when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
         when(applicationRepository.save(application)).thenReturn(application);
@@ -391,7 +391,7 @@ class ApplicationServiceImplTest {
         application.setRecruiterNote("Previous note");
         StatusUpdateRequest request = new StatusUpdateRequest(ApplicationStatus.UNDER_REVIEW, null);
         RecruiterApplicantResponse expected = new RecruiterApplicantResponse(
-                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Previous note", LocalDateTime.now(), null, null);
+                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Previous note", LocalDateTime.now(), null, null, false);
         when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
         when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
         lenient().when(applicationRepository.save(application)).thenReturn(application);
@@ -414,7 +414,7 @@ class ApplicationServiceImplTest {
         application.setRecruiterNote("Previous note");
         StatusUpdateRequest request = new StatusUpdateRequest(ApplicationStatus.UNDER_REVIEW, "   ");
         RecruiterApplicantResponse expected = new RecruiterApplicantResponse(
-                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Previous note", LocalDateTime.now(), null, null);
+                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Previous note", LocalDateTime.now(), null, null, false);
         when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
         when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
         when(applicationRepository.save(application)).thenReturn(application);
@@ -437,7 +437,7 @@ class ApplicationServiceImplTest {
         application.setRecruiterNote("Previous note");
         StatusUpdateRequest request = new StatusUpdateRequest(ApplicationStatus.UNDER_REVIEW, "Updated note");
         RecruiterApplicantResponse expected = new RecruiterApplicantResponse(
-                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Updated note", LocalDateTime.now(), null, null);
+                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Updated note", LocalDateTime.now(), null, null, false);
         when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
         when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
         when(applicationRepository.save(application)).thenReturn(application);

@@ -16,6 +16,7 @@ import org.hcl.backend.security.JwtAccessDeniedHandler;
 import org.hcl.backend.security.JwtAuthenticationEntryPoint;
 import org.hcl.backend.security.JwtUtil;
 import org.hcl.backend.service.ApplicationService;
+import org.hcl.backend.service.ImageService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
@@ -64,6 +65,9 @@ class ApplicationControllerTest {
 
     @MockitoBean
     private ApplicationService applicationService;
+
+    @MockitoBean
+    private ImageService imageService;
 
     @MockitoBean
     private JwtUtil jwtUtil;
@@ -175,7 +179,7 @@ class ApplicationControllerTest {
     void getApplicants_whenRecruiterRole_returns200() throws Exception {
         mockUser("recruiter-token", "recruiter@example.com", "RECRUITER");
         RecruiterApplicantResponse applicant = new RecruiterApplicantResponse(
-                100L, "Alice", "alice@example.com", ApplicationStatus.APPLIED, "Cover note", null, LocalDateTime.now(), 10L, "cv.pdf");
+                100L, "Alice", "alice@example.com", ApplicationStatus.APPLIED, "Cover note", null, LocalDateTime.now(), 10L, "cv.pdf", false);
         PageResponse<RecruiterApplicantResponse> page = new PageResponse<>(List.of(applicant), 0, 10, 1, 1, true);
         when(applicationService.getApplicantForJob(eq(1L), eq("recruiter@example.com"), any(Pageable.class)))
                 .thenReturn(page);
@@ -250,7 +254,7 @@ class ApplicationControllerTest {
         mockUser("recruiter-token", "recruiter@example.com", "RECRUITER");
         StatusUpdateRequest request = new StatusUpdateRequest(ApplicationStatus.UNDER_REVIEW, "Strong profile");
         RecruiterApplicantResponse response = new RecruiterApplicantResponse(
-                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Strong profile", LocalDateTime.now(), null, null);
+                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Strong profile", LocalDateTime.now(), null, null, false);
         when(applicationService.updateStatus(eq(100L), eq("recruiter@example.com"), any(StatusUpdateRequest.class)))
                 .thenReturn(response);
 
@@ -340,5 +344,17 @@ class ApplicationControllerTest {
                         .header("Authorization", "Bearer recruiter-token"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
+    void applicantImageEndpoints_whenCandidateRole_return403() throws Exception {
+        mockUser("candidate-token", "candidate@example.com", "CANDIDATE");
+
+        mockMvc.perform(get("/api/v1/applications/100/candidate-photo")
+                        .header("Authorization", "Bearer candidate-token"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/applications/100/candidate-cover")
+                        .header("Authorization", "Bearer candidate-token"))
+                .andExpect(status().isForbidden());
     }
 }
