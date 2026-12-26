@@ -14,6 +14,7 @@ public record RecruiterApplicantResponse(
         LocalDateTime appliedAt,
         Long resumeId,
         String resumeFileName,
-        boolean hasCandidatePhoto
+        boolean hasCandidatePhoto,
+        boolean aiConsent
 ) {
 }

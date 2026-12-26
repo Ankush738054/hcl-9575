@@ -7,6 +7,10 @@ public record ApplicationRequest(
         @Size(max = 1000)
         String coverNote,
         @NotNull(message = "Resume is required")
-        Long resumeId
+        Long resumeId,
+        Boolean aiConsent
 ) {
+    public ApplicationRequest(String coverNote, Long resumeId) {
+        this(coverNote, resumeId, false);
+    }
 }

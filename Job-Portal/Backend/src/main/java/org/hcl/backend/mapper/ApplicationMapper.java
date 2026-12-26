@@ -17,6 +17,7 @@ public class ApplicationMapper {
         application.setCandidate(candidate);
         application.setResume(resume);
         application.setCoverNote(request.coverNote());
+        application.setAiConsent(Boolean.TRUE.equals(request.aiConsent()));
         return application;
     }
 
@@ -51,7 +52,8 @@ public class ApplicationMapper {
                 application.getAppliedAt(),
                 resume != null ? resume.getId() : null,
                 resume != null ? resume.getOriginalFileName() : null,
-                hasCandidatePhoto
+                hasCandidatePhoto,
+                application.isAiConsent()
         );
     }
 }

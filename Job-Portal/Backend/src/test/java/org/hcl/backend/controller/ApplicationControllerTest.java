@@ -179,7 +179,7 @@ class ApplicationControllerTest {
     void getApplicants_whenRecruiterRole_returns200() throws Exception {
         mockUser("recruiter-token", "recruiter@example.com", "RECRUITER");
         RecruiterApplicantResponse applicant = new RecruiterApplicantResponse(
-                100L, "Alice", "alice@example.com", ApplicationStatus.APPLIED, "Cover note", null, LocalDateTime.now(), 10L, "cv.pdf", false);
+                100L, "Alice", "alice@example.com", ApplicationStatus.APPLIED, "Cover note", null, LocalDateTime.now(), 10L, "cv.pdf", false, true);
         PageResponse<RecruiterApplicantResponse> page = new PageResponse<>(List.of(applicant), 0, 10, 1, 1, true);
         when(applicationService.getApplicantForJob(eq(1L), eq("recruiter@example.com"), any(Pageable.class)))
                 .thenReturn(page);
@@ -189,7 +189,8 @@ class ApplicationControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].candidateEmail").value("alice@example.com"))
                 .andExpect(jsonPath("$.content[0].resumeId").value(10))
-                .andExpect(jsonPath("$.content[0].resumeFileName").value("cv.pdf"));
+                .andExpect(jsonPath("$.content[0].resumeFileName").value("cv.pdf"))
+                .andExpect(jsonPath("$.content[0].aiConsent").value(true));
     }
 
     @Test
@@ -254,7 +255,7 @@ class ApplicationControllerTest {
         mockUser("recruiter-token", "recruiter@example.com", "RECRUITER");
         StatusUpdateRequest request = new StatusUpdateRequest(ApplicationStatus.UNDER_REVIEW, "Strong profile");
         RecruiterApplicantResponse response = new RecruiterApplicantResponse(
-                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Strong profile", LocalDateTime.now(), null, null, false);
+                100L, "Alice", "alice@example.com", ApplicationStatus.UNDER_REVIEW, "Cover note", "Strong profile", LocalDateTime.now(), null, null, false, false);
         when(applicationService.updateStatus(eq(100L), eq("recruiter@example.com"), any(StatusUpdateRequest.class)))
                 .thenReturn(response);
 
