@@ -36,6 +36,8 @@ services:
       MAIL_FROM: ${MAIL_FROM:-${MAIL_USERNAME}}
       APP_FRONTEND_URL: ${APP_FRONTEND_URL:-http://localhost:3001}
       APP_STORAGE_DIR: /app/uploads
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
     volumes:
       - uploads_data:/app/uploads
   frontend:

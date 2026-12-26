@@ -70,6 +70,11 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage(), request, null);
     }
 
+    @ExceptionHandler(GeminiException.class)
+    public ResponseEntity<ErrorResponse> handleGemini(GeminiException ex, HttpServletRequest request){
+        return buildResponse(ex.getStatus(), ex.getMessage(), request, null);
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException ex, HttpServletRequest request){
         List<FieldErrorDetail> fieldErrors = ex.getBindingResult()
