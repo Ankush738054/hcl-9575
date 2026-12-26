@@ -2,6 +2,8 @@ package org.hcl.backend.controller;
 
 import org.hcl.backend.config.SecurityConfig;
 import org.hcl.backend.dto.MessageResponse;
+import org.hcl.backend.dto.ResumeAnalysisRequest;
+import org.hcl.backend.dto.ResumeAnalysisResponse;
 import org.hcl.backend.dto.ResumeDownload;
 import org.hcl.backend.dto.ResumeResponse;
 import org.hcl.backend.exception.BadRequestException;
@@ -11,6 +13,7 @@ import org.hcl.backend.security.CustomUserDetailsService;
 import org.hcl.backend.security.JwtAccessDeniedHandler;
 import org.hcl.backend.security.JwtAuthenticationEntryPoint;
 import org.hcl.backend.security.JwtUtil;
+import org.hcl.backend.service.ResumeAnalysisService;
 import org.hcl.backend.service.ResumeService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,6 +61,9 @@ class ResumeControllerTest {
 
     @MockitoBean
     private ResumeService resumeService;
+
+    @MockitoBean
+    private ResumeAnalysisService resumeAnalysisService;
 
     @MockitoBean
     private JwtUtil jwtUtil;
@@ -191,6 +197,61 @@ class ResumeControllerTest {
         mockMvc.perform(delete("/api/v1/candidates/me/resumes/1")
                         .header("Authorization", "Bearer recruiter-token"))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/v1/candidates/me/resumes/1/analysis")
+                        .header("Authorization", "Bearer recruiter-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"consent\":true}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/candidates/me/resumes/1/analysis")
+                        .header("Authorization", "Bearer recruiter-token"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void analyzeResume_whenCandidateAndConsentTrue_returns200() throws Exception {
+        mockUser("candidate-token", "candidate@example.com", "CANDIDATE");
+        ResumeAnalysisResponse response = new ResumeAnalysisResponse(
+                10L, 1L, 5L, 84, "Strong Java", "Kubernetes", "Add K8s projects", LocalDateTime.now());
+        when(resumeAnalysisService.analyzeResume(
+                eq("candidate@example.com"), eq(1L), any(ResumeAnalysisRequest.class)))
+                .thenReturn(response);
+
+        mockMvc.perform(post("/api/v1/candidates/me/resumes/1/analysis")
+                        .header("Authorization", "Bearer candidate-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"consent\":true,\"jobId\":5}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(10))
+                .andExpect(jsonPath("$.resumeId").value(1))
+                .andExpect(jsonPath("$.jobId").value(5))
+                .andExpect(jsonPath("$.score").value(84));
+    }
+
+    @Test
+    void analyzeResume_whenConsentFalse_returns400() throws Exception {
+        mockUser("candidate-token", "candidate@example.com", "CANDIDATE");
+
+        mockMvc.perform(post("/api/v1/candidates/me/resumes/1/analysis")
+                        .header("Authorization", "Bearer candidate-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"consent\":false}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void getLatestAnalysis_whenExists_returns200() throws Exception {
+        mockUser("candidate-token", "candidate@example.com", "CANDIDATE");
+        ResumeAnalysisResponse response = new ResumeAnalysisResponse(
+                10L, 1L, null, 76, "Good structure", "None", "Add metrics", LocalDateTime.now());
+        when(resumeAnalysisService.getLatestAnalysis("candidate@example.com", 1L, null))
+                .thenReturn(response);
+
+        mockMvc.perform(get("/api/v1/candidates/me/resumes/1/analysis")
+                        .header("Authorization", "Bearer candidate-token"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(10))
+                .andExpect(jsonPath("$.score").value(76));
     }
 
     @Test

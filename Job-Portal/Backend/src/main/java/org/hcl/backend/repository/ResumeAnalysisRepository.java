@@ -19,4 +19,6 @@ public interface ResumeAnalysisRepository extends JpaRepository<ResumeAnalysis, 
     }
 
     List<ResumeAnalysis> findByJobIdOrderByScoreDesc(Long jobId);
+
+    void deleteByResumeId(Long resumeId);
 }

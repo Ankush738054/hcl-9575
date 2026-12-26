@@ -10,6 +10,7 @@ import org.hcl.backend.exception.ConflictException;
 import org.hcl.backend.exception.ResourceNotFoundException;
 import org.hcl.backend.mapper.ResumeMapper;
 import org.hcl.backend.repository.ApplicationRepository;
+import org.hcl.backend.repository.ResumeAnalysisRepository;
 import org.hcl.backend.repository.ResumeRepository;
 import org.hcl.backend.repository.UserRepository;
 import org.hcl.backend.service.FileStorageService;
@@ -39,17 +40,20 @@ public class ResumeServiceImpl implements ResumeService {
     private static final byte[] PDF_MAGIC_BYTES = "%PDF-".getBytes(StandardCharsets.US_ASCII);
 
     private final ResumeRepository resumeRepository;
+    private final ResumeAnalysisRepository resumeAnalysisRepository;
     private final ApplicationRepository applicationRepository;
     private final UserRepository userRepository;
     private final FileStorageService fileStorageService;
     private final ResumeMapper resumeMapper;
 
     public ResumeServiceImpl(ResumeRepository resumeRepository,
+                             ResumeAnalysisRepository resumeAnalysisRepository,
                              ApplicationRepository applicationRepository,
                              UserRepository userRepository,
                              FileStorageService fileStorageService,
                              ResumeMapper resumeMapper) {
         this.resumeRepository = resumeRepository;
+        this.resumeAnalysisRepository = resumeAnalysisRepository;
         this.applicationRepository = applicationRepository;
         this.userRepository = userRepository;
         this.fileStorageService = fileStorageService;
@@ -125,6 +129,7 @@ public class ResumeServiceImpl implements ResumeService {
         }
 
         String storedFileName = resume.getStoredFileName();
+        resumeAnalysisRepository.deleteByResumeId(resume.getId());
         resumeRepository.delete(resume);
         fileStorageService.delete(storedFileName);
         return new MessageResponse("Resume deleted successfully.");

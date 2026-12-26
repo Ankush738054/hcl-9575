@@ -1,8 +1,12 @@
 package org.hcl.backend.controller;
 
+import jakarta.validation.Valid;
 import org.hcl.backend.dto.MessageResponse;
+import org.hcl.backend.dto.ResumeAnalysisRequest;
+import org.hcl.backend.dto.ResumeAnalysisResponse;
 import org.hcl.backend.dto.ResumeDownload;
 import org.hcl.backend.dto.ResumeResponse;
+import org.hcl.backend.service.ResumeAnalysisService;
 import org.hcl.backend.service.ResumeService;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
@@ -22,9 +26,11 @@ import java.util.List;
 public class ResumeController {
 
     private final ResumeService resumeService;
+    private final ResumeAnalysisService resumeAnalysisService;
 
-    public ResumeController(ResumeService resumeService) {
+    public ResumeController(ResumeService resumeService, ResumeAnalysisService resumeAnalysisService) {
         this.resumeService = resumeService;
+        this.resumeAnalysisService = resumeAnalysisService;
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -60,5 +66,21 @@ public class ResumeController {
     public ResponseEntity<MessageResponse> deleteResume(@PathVariable Long id, Authentication authentication) {
         String email = authentication.getName();
         return ResponseEntity.ok(resumeService.deleteResume(email, id));
+    }
+
+    @PostMapping("/{id}/analysis")
+    public ResponseEntity<ResumeAnalysisResponse> analyzeResume(@PathVariable Long id,
+                                                                @Valid @RequestBody ResumeAnalysisRequest request,
+                                                                Authentication authentication) {
+        String email = authentication.getName();
+        return ResponseEntity.ok(resumeAnalysisService.analyzeResume(email, id, request));
+    }
+
+    @GetMapping("/{id}/analysis")
+    public ResponseEntity<ResumeAnalysisResponse> getLatestAnalysis(@PathVariable Long id,
+                                                                    @RequestParam(required = false) Long jobId,
+                                                                    Authentication authentication) {
+        String email = authentication.getName();
+        return ResponseEntity.ok(resumeAnalysisService.getLatestAnalysis(email, id, jobId));
     }
 }

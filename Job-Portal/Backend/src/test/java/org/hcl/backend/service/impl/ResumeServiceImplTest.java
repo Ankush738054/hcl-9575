@@ -10,6 +10,7 @@ import org.hcl.backend.exception.ConflictException;
 import org.hcl.backend.exception.ResourceNotFoundException;
 import org.hcl.backend.mapper.ResumeMapper;
 import org.hcl.backend.repository.ApplicationRepository;
+import org.hcl.backend.repository.ResumeAnalysisRepository;
 import org.hcl.backend.repository.ResumeRepository;
 import org.hcl.backend.repository.UserRepository;
 import org.hcl.backend.service.FileStorageService;
@@ -43,6 +44,9 @@ class ResumeServiceImplTest {
 
     @Mock
     private ResumeRepository resumeRepository;
+
+    @Mock
+    private ResumeAnalysisRepository resumeAnalysisRepository;
 
     @Mock
     private ApplicationRepository applicationRepository;
@@ -223,6 +227,7 @@ class ResumeServiceImplTest {
         MessageResponse response = resumeService.deleteResume("alice@example.com", 2L);
 
         assertThat(response.message()).isEqualTo("Resume deleted successfully.");
+        verify(resumeAnalysisRepository).deleteByResumeId(2L);
         verify(resumeRepository).delete(resume);
         verify(fileStorageService).delete("uuid-2.pdf");
     }
