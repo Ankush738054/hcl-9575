@@ -39,22 +39,29 @@ public class GeminiClient {
     private final ObjectMapper objectMapper;
     private final String apiKey;
     private final String model;
+    private final String thinkingLevel;
 
     @Autowired
     public GeminiClient(ObjectMapper objectMapper,
                         @Value("${gemini.api-key:}") String apiKey,
                         @Value("${gemini.model:gemini-3.8-flash}") String model,
+                        @Value("${gemini.thinking-level:medium}") String thinkingLevel,
                         @Value("${gemini.base-url:https://generativelanguage.googleapis.com}") String baseUrl,
                         @Value("${gemini.connect-timeout-ms:5000}") int connectTimeoutMs,
                         @Value("${gemini.read-timeout-ms:30000}") int readTimeoutMs) {
-        this(buildRestClient(baseUrl, connectTimeoutMs, readTimeoutMs), objectMapper, apiKey, model);
+        this(buildRestClient(baseUrl, connectTimeoutMs, readTimeoutMs), objectMapper, apiKey, model, thinkingLevel);
     }
 
     GeminiClient(RestClient restClient, ObjectMapper objectMapper, String apiKey, String model) {
+        this(restClient, objectMapper, apiKey, model, "medium");
+    }
+
+    GeminiClient(RestClient restClient, ObjectMapper objectMapper, String apiKey, String model, String thinkingLevel) {
         this.restClient = restClient;
         this.objectMapper = objectMapper;
         this.apiKey = apiKey;
         this.model = model;
+        this.thinkingLevel = thinkingLevel;
     }
 
     private static RestClient buildRestClient(String baseUrl, int connectTimeoutMs, int readTimeoutMs) {
@@ -84,6 +91,7 @@ public class GeminiClient {
                 ),
                 "generationConfig", Map.of(
                         "responseMimeType", "application/json",
+                        "thinkingConfig", Map.of("thinkingLevel", thinkingLevel),
                         "responseSchema", Map.of(
                                 "type", "OBJECT",
                                 "properties", Map.of(

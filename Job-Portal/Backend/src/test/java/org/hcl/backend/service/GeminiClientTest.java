@@ -77,6 +77,7 @@ class GeminiClientTest {
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(header("x-goog-api-key", TEST_API_KEY))
                 .andExpect(jsonPath("$.generationConfig.responseMimeType").value("application/json"))
+                .andExpect(jsonPath("$.generationConfig.thinkingConfig.thinkingLevel").value("medium"))
                 .andExpect(jsonPath("$.contents[0].parts[0].text").isString())
                 .andRespond(withSuccess(geminiEnvelope(inner), MediaType.APPLICATION_JSON));
 
