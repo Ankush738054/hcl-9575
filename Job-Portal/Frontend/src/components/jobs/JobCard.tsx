@@ -8,11 +8,15 @@ import { splitSkills } from '../../utils/splitSkills'
 import { timeAgo } from '../../utils/timeAgo'
 import { CompanyAvatar } from '../ui/CompanyAvatar'
 import { SkillPill } from '../ui/SkillPill'
+import { BookmarkButton } from './BookmarkButton'
 
 type JobDataProps = {
   job: JobResponse
   selected?: boolean
   onClick?: () => void
+  saved?: boolean
+  saving?: boolean
+  onToggleSave?: () => void
 }
 
 type JobPreviewProps = {
@@ -76,8 +80,9 @@ export function JobCard(props: JobCardProps) {
   const handleClick =
     props.onClick ??
     (job ? () => navigate(`/jobs/${job.id}`) : undefined)
+  const showBookmark = 'job' in props && typeof props.onToggleSave === 'function'
 
-  return (
+  const cardButton = (
     <button
       type="button"
       aria-current={selected ? 'true' : undefined}
@@ -91,7 +96,7 @@ export function JobCard(props: JobCardProps) {
           className="absolute inset-y-0 left-0 w-1 bg-accent"
         />
       )}
-      <div className="flex w-full items-start gap-4">
+      <div className={`flex w-full items-start gap-4 ${showBookmark ? 'pr-12' : ''}`}>
         <CompanyAvatar
           companyName={details.companyName}
           logoUrl={details.job?.companyLogoUrl}
@@ -137,5 +142,22 @@ export function JobCard(props: JobCardProps) {
         )}
       </div>
     </button>
+  )
+
+  if (!showBookmark || !('onToggleSave' in props) || !props.onToggleSave) {
+    return cardButton
+  }
+
+  return (
+    <div className="relative">
+      {cardButton}
+      <BookmarkButton
+        saved={props.saved ?? false}
+        loading={props.saving ?? false}
+        jobTitle={details.title}
+        onToggle={props.onToggleSave}
+        className="absolute right-5 top-5 z-10"
+      />
+    </div>
   )
 }

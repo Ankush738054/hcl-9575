@@ -17,6 +17,7 @@ import { Pagination } from '../components/ui/Pagination'
 import { Select } from '../components/ui/Select'
 import { SkeletonCard } from '../components/ui/SkeletonCard'
 import { useMediaQuery } from '../hooks/useMediaQuery'
+import { useSavedJobIds } from '../hooks/useSavedJobIds'
 import type { Page } from '../types/api'
 import type { JobType } from '../types/enums'
 import type { JobResponse, JobSearchParams } from '../types/job'
@@ -68,6 +69,7 @@ export default function JobsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const isDesktop = useMediaQuery('(min-width: 1024px)')
+  const { isCandidate, savedIds, pendingIds, toggleSave } = useSavedJobIds()
   const [resultState, setResultState] = useState<SearchResultState | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [errorMessage, setErrorMessage] = useState('')
@@ -359,6 +361,13 @@ export default function JobsPage() {
               <JobApplyAction
                 key={detailPaneState.job.id}
                 job={detailPaneState.job}
+                saved={isCandidate ? savedIds.has(detailPaneState.job.id) : undefined}
+                saving={isCandidate ? pendingIds.has(detailPaneState.job.id) : undefined}
+                onToggleSave={
+                  isCandidate
+                    ? () => void toggleSave(detailPaneState.job.id)
+                    : undefined
+                }
               />
             }
           />
@@ -507,6 +516,11 @@ export default function JobsPage() {
                     job={job}
                     selected={isDesktop && selectedJobId === job.id}
                     onClick={() => selectJob(job.id)}
+                    saved={isCandidate ? savedIds.has(job.id) : undefined}
+                    saving={isCandidate ? pendingIds.has(job.id) : undefined}
+                    onToggleSave={
+                      isCandidate ? () => void toggleSave(job.id) : undefined
+                    }
                   />
                 ))}
                 {currentResult.page.totalPages > 1 && (

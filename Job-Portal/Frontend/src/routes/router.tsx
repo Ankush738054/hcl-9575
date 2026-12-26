@@ -11,6 +11,7 @@ const JobDetailsPage = lazy(() => import('../pages/JobDetailsPage'))
 const CandidateApplicationsPage = lazy(
   () => import('../pages/CandidateApplicationsPage'),
 )
+const SavedJobsPage = lazy(() => import('../pages/SavedJobsPage'))
 const CandidateProfilePage = lazy(() => import('../pages/CandidateProfilePage'))
 const RecruiterCompanyPage = lazy(() => import('../pages/RecruiterCompanyPage'))
 const RecruiterJobFormPage = lazy(() => import('../pages/RecruiterJobFormPage'))
@@ -65,6 +66,10 @@ export const router = createBrowserRouter([
               {
                 path: 'applications',
                 element: <CandidateApplicationsPage />,
+              },
+              {
+                path: 'saved-jobs',
+                element: <SavedJobsPage />,
               },
             ],
           },

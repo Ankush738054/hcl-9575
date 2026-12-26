@@ -14,6 +14,7 @@ type NavigationItem = {
 const roleNavigation: Record<Role, NavigationItem[]> = {
   CANDIDATE: [
     { label: 'Find Jobs', to: '/jobs' },
+    { label: 'Saved Jobs', to: '/candidate/saved-jobs' },
     { label: 'My Applications', to: '/candidate/applications' },
     { label: 'My Profile', to: '/candidate/profile' },
   ],

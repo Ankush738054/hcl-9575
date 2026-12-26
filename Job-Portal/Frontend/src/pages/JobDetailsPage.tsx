@@ -11,6 +11,7 @@ import { Button } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/EmptyState'
 import { ErrorMessage } from '../components/ui/ErrorMessage'
 import { SkeletonCard } from '../components/ui/SkeletonCard'
+import { useSavedJobIds } from '../hooks/useSavedJobIds'
 import type { ApiError } from '../types/api'
 import type { JobResponse } from '../types/job'
 
@@ -23,6 +24,7 @@ type PageState =
 export default function JobDetailsPage() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { isCandidate, savedIds, pendingIds, toggleSave } = useSavedJobIds()
   const [retryCount, setRetryCount] = useState(0)
   const [pageState, setPageState] = useState<PageState>({
     requestId: '',
@@ -162,7 +164,17 @@ export default function JobDetailsPage() {
       </div>
       <JobDetailView
         job={pageState.job}
-        actionSlot={<JobApplyAction key={pageState.job.id} job={pageState.job} />}
+        actionSlot={
+          <JobApplyAction
+            key={pageState.job.id}
+            job={pageState.job}
+            saved={isCandidate ? savedIds.has(pageState.job.id) : undefined}
+            saving={isCandidate ? pendingIds.has(pageState.job.id) : undefined}
+            onToggleSave={
+              isCandidate ? () => void toggleSave(pageState.job.id) : undefined
+            }
+          />
+        }
       />
     </PageContainer>
   )

@@ -15,6 +15,7 @@ import { useAuth } from '../../context/AuthContext'
 import type { ApplicationStatus } from '../../types/enums'
 import type { JobResponse } from '../../types/job'
 import type { ResumeResponse } from '../../types/resume'
+import { BookmarkButton } from './BookmarkButton'
 
 const MAX_COVER_NOTE_LENGTH = 1000
 
@@ -39,6 +40,9 @@ type ApplicationFieldErrors = {
 
 type JobApplyActionProps = {
   job: JobResponse
+  saved?: boolean
+  saving?: boolean
+  onToggleSave?: () => void
 }
 
 function isPastDeadline(deadline: string | null): boolean {
@@ -56,7 +60,12 @@ function isPastDeadline(deadline: string | null): boolean {
   return deadline < todayString
 }
 
-export function JobApplyAction({ job }: JobApplyActionProps) {
+export function JobApplyAction({
+  job,
+  saved,
+  saving,
+  onToggleSave,
+}: JobApplyActionProps) {
   const location = useLocation()
   const navigate = useNavigate()
   const { isAuthenticated, role } = useAuth()
@@ -362,11 +371,26 @@ export function JobApplyAction({ job }: JobApplyActionProps) {
     return null
   }
 
+  const actionWithBookmark =
+    role === 'CANDIDATE' && onToggleSave ? (
+      <div className="flex items-center gap-2">
+        <BookmarkButton
+          saved={saved ?? false}
+          loading={saving ?? false}
+          jobTitle={job.title}
+          onToggle={onToggleSave}
+        />
+        {action}
+      </div>
+    ) : (
+      action
+    )
+
   return (
     <>
-      <div className="hidden shrink-0 sm:block">{action}</div>
+      <div className="hidden shrink-0 sm:block">{actionWithBookmark}</div>
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:hidden">
-        <div className="mx-auto w-full max-w-[1120px]">{action}</div>
+        <div className="mx-auto w-full max-w-[1120px]">{actionWithBookmark}</div>
       </div>
       <Modal
         open={isApplyModalOpen}
