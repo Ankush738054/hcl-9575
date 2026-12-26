@@ -84,6 +84,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/applications/{id}/candidate-photo", "/api/v1/applications/{id}/candidate-cover").hasRole("RECRUITER")
                         .requestMatchers(HttpMethod.PATCH,"/api/v1/applications/*/status").hasRole("RECRUITER")
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/jobs/*/close").hasAnyRole("RECRUITER", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/notifications", "/api/v1/notifications/unread-count").authenticated()
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/notifications/{id}/read", "/api/v1/notifications/read-all").authenticated()
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(jwtAuthenticationEntryPoint).accessDeniedHandler(jwtAccessDeniedHandler))
