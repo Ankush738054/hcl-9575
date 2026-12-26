@@ -23,6 +23,8 @@ public class Application extends BaseEntity{
     private String coverNote;
     @Column(columnDefinition = "TEXT")
     private String recruiterNote;
+    @Column(name = "ai_consent", nullable = false)
+    private boolean aiConsent = false;
     @JoinColumn(nullable = false)
     private LocalDateTime appliedAt;
 
@@ -80,6 +82,14 @@ public class Application extends BaseEntity{
 
     public void setRecruiterNote(String recruiterNote) {
         this.recruiterNote = recruiterNote;
+    }
+
+    public boolean isAiConsent() {
+        return aiConsent;
+    }
+
+    public void setAiConsent(boolean aiConsent) {
+        this.aiConsent = aiConsent;
     }
 
     public LocalDateTime getAppliedAt() {
