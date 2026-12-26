@@ -13,7 +13,9 @@ import org.hcl.backend.entity.Resume;
 import org.hcl.backend.entity.User;
 import org.hcl.backend.enums.ApplicationStatus;
 import org.hcl.backend.enums.JobStatus;
+import org.hcl.backend.enums.NotificationType;
 import org.hcl.backend.enums.Role;
+import org.hcl.backend.event.ApplicationStatusChangedEvent;
 import org.hcl.backend.exception.ConflictException;
 import org.hcl.backend.exception.ForbiddenException;
 import org.hcl.backend.exception.ResourceNotFoundException;
@@ -23,11 +25,14 @@ import org.hcl.backend.repository.JobRepository;
 import org.hcl.backend.repository.ResumeRepository;
 import org.hcl.backend.repository.UserRepository;
 import org.hcl.backend.service.FileStorageService;
+import org.hcl.backend.service.NotificationService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
@@ -43,7 +48,13 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -66,6 +77,12 @@ class ApplicationServiceImplTest {
 
     @Mock
     private ApplicationMapper applicationMapper;
+
+    @Mock
+    private NotificationService notificationService;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     private ApplicationServiceImpl applicationService;
@@ -133,6 +150,12 @@ class ApplicationServiceImplTest {
         assertThat(application.getStatus()).isEqualTo(ApplicationStatus.APPLIED);
         assertThat(application.getResume()).isEqualTo(resume);
         assertThat(application.getAppliedAt()).isNotNull();
+        verify(notificationService).create(
+                eq(recruiter),
+                eq(NotificationType.APPLICATION_RECEIVED),
+                anyString(),
+                eq(application.getId())
+        );
     }
 
     @Test
@@ -162,6 +185,7 @@ class ApplicationServiceImplTest {
 
         assertThatThrownBy(() -> applicationService.apply(10L, "candidate@example.com", request))
                 .isInstanceOf(ConflictException.class);
+        verifyNoInteractions(notificationService, eventPublisher);
     }
 
     @Test
@@ -204,9 +228,12 @@ class ApplicationServiceImplTest {
     @Test
     void withdraw_whenOwnerAndApplied_returnsWithdrawnResponse() {
         User candidate = createUser(1L, "candidate@example.com", Role.CANDIDATE);
+        User recruiter = createUser(2L, "recruiter@example.com", Role.RECRUITER);
+        Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().plusDays(7), recruiter);
         Application application = new Application();
         ReflectionTestUtils.setField(application, "id", 100L);
         application.setCandidate(candidate);
+        application.setJob(job);
         application.setStatus(ApplicationStatus.APPLIED);
         ApplicationResponse expected = new ApplicationResponse(
                 100L, 10L, "Backend Developer", "Acme Corp", ApplicationStatus.WITHDRAWN, "Cover note", LocalDateTime.now(), null, null);
@@ -219,6 +246,12 @@ class ApplicationServiceImplTest {
 
         assertThat(actual.status()).isEqualTo(ApplicationStatus.WITHDRAWN);
         assertThat(application.getStatus()).isEqualTo(ApplicationStatus.WITHDRAWN);
+        verify(notificationService).create(
+                eq(recruiter),
+                eq(NotificationType.APPLICATION_WITHDRAWN),
+                anyString(),
+                eq(100L)
+        );
     }
 
     @Test
@@ -234,6 +267,7 @@ class ApplicationServiceImplTest {
 
         assertThatThrownBy(() -> applicationService.withdraw(100L, "other@example.com"))
                 .isInstanceOf(ForbiddenException.class);
+        verifyNoInteractions(notificationService, eventPublisher);
     }
 
     @Test
@@ -328,10 +362,13 @@ class ApplicationServiceImplTest {
     @Test
     void updateStatus_whenValidTransition_returnsUpdatedResponse() {
         User recruiter = createUser(1L, "recruiter@example.com", Role.RECRUITER);
+        User candidate = createUser(2L, "alice@example.com", Role.CANDIDATE);
+        candidate.setFullName("Alice");
         Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().plusDays(7), recruiter);
         Application application = new Application();
         ReflectionTestUtils.setField(application, "id", 100L);
         application.setJob(job);
+        application.setCandidate(candidate);
         application.setStatus(ApplicationStatus.APPLIED);
         StatusUpdateRequest request = new StatusUpdateRequest(ApplicationStatus.UNDER_REVIEW, "Strong profile");
         RecruiterApplicantResponse expected = new RecruiterApplicantResponse(
@@ -345,6 +382,23 @@ class ApplicationServiceImplTest {
 
         assertThat(actual.status()).isEqualTo(ApplicationStatus.UNDER_REVIEW);
         assertThat(application.getRecruiterNote()).isEqualTo("Strong profile");
+        verify(notificationService).create(
+                eq(candidate),
+                eq(NotificationType.APPLICATION_STATUS_CHANGED),
+                anyString(),
+                eq(100L)
+        );
+        ArgumentCaptor<ApplicationStatusChangedEvent> eventCaptor =
+                ArgumentCaptor.forClass(ApplicationStatusChangedEvent.class);
+        verify(eventPublisher).publishEvent(eventCaptor.capture());
+        ApplicationStatusChangedEvent event = eventCaptor.getValue();
+        assertThat(event.applicationId()).isEqualTo(100L);
+        assertThat(event.candidateEmail()).isEqualTo("alice@example.com");
+        assertThat(event.candidateName()).isEqualTo("Alice");
+        assertThat(event.jobTitle()).isEqualTo("Backend Developer");
+        assertThat(event.companyName()).isEqualTo("Acme Corp");
+        assertThat(event.previousStatus()).isEqualTo(ApplicationStatus.APPLIED);
+        assertThat(event.newStatus()).isEqualTo(ApplicationStatus.UNDER_REVIEW);
     }
 
     @Test
@@ -378,15 +432,18 @@ class ApplicationServiceImplTest {
 
         assertThatThrownBy(() -> applicationService.updateStatus(100L, "recruiter@example.com", request))
                 .isInstanceOf(ConflictException.class);
+        verifyNoInteractions(notificationService, eventPublisher);
     }
 
     @Test
     void updateStatus_whenRecruiterNoteIsNull_keepsPreviousNote() {
         User recruiter = createUser(1L, "recruiter@example.com", Role.RECRUITER);
+        User candidate = createUser(2L, "alice@example.com", Role.CANDIDATE);
         Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().plusDays(7), recruiter);
         Application application = new Application();
         ReflectionTestUtils.setField(application, "id", 100L);
         application.setJob(job);
+        application.setCandidate(candidate);
         application.setStatus(ApplicationStatus.APPLIED);
         application.setRecruiterNote("Previous note");
         StatusUpdateRequest request = new StatusUpdateRequest(ApplicationStatus.UNDER_REVIEW, null);
@@ -406,10 +463,12 @@ class ApplicationServiceImplTest {
     @Test
     void updateStatus_whenRecruiterNoteIsBlank_keepsPreviousNote() {
         User recruiter = createUser(1L, "recruiter@example.com", Role.RECRUITER);
+        User candidate = createUser(2L, "alice@example.com", Role.CANDIDATE);
         Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().plusDays(7), recruiter);
         Application application = new Application();
         ReflectionTestUtils.setField(application, "id", 100L);
         application.setJob(job);
+        application.setCandidate(candidate);
         application.setStatus(ApplicationStatus.APPLIED);
         application.setRecruiterNote("Previous note");
         StatusUpdateRequest request = new StatusUpdateRequest(ApplicationStatus.UNDER_REVIEW, "   ");
@@ -429,10 +488,12 @@ class ApplicationServiceImplTest {
     @Test
     void updateStatus_whenRecruiterNoteProvided_updatesNote() {
         User recruiter = createUser(1L, "recruiter@example.com", Role.RECRUITER);
+        User candidate = createUser(2L, "alice@example.com", Role.CANDIDATE);
         Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().plusDays(7), recruiter);
         Application application = new Application();
         ReflectionTestUtils.setField(application, "id", 100L);
         application.setJob(job);
+        application.setCandidate(candidate);
         application.setStatus(ApplicationStatus.APPLIED);
         application.setRecruiterNote("Previous note");
         StatusUpdateRequest request = new StatusUpdateRequest(ApplicationStatus.UNDER_REVIEW, "Updated note");
@@ -499,5 +560,63 @@ class ApplicationServiceImplTest {
 
         assertThatThrownBy(() -> applicationService.downloadApplicantResume(100L, "recruiter@example.com"))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void apply_whenJobTitleIsVeryLong_truncatesNotificationMessageTo500Chars() {
+        User candidate = createUser(1L, "candidate@example.com", Role.CANDIDATE);
+        candidate.setFullName("Alice");
+        User recruiter = createUser(2L, "recruiter@example.com", Role.RECRUITER);
+        Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().plusDays(7), recruiter);
+        job.setTitle("A".repeat(600));
+        Resume resume = createResume(50L, candidate, "cv.pdf", "uuid-50.pdf", false);
+        ApplicationRequest request = new ApplicationRequest("Cover note", 50L);
+        Application application = new Application();
+        ReflectionTestUtils.setField(application, "id", 101L);
+        application.setJob(job);
+        application.setCandidate(candidate);
+        application.setResume(resume);
+        ApplicationResponse expected = new ApplicationResponse(
+                101L, 10L, job.getTitle(), "Acme Corp", ApplicationStatus.APPLIED, "Cover note", LocalDateTime.now(), 50L, "cv.pdf");
+
+        when(userRepository.findByEmail("candidate@example.com")).thenReturn(Optional.of(candidate));
+        when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
+        when(applicationRepository.existsByJobIdAndCandidateId(10L, 1L)).thenReturn(false);
+        when(resumeRepository.findByIdAndCandidateIdAndDeletedFalse(50L, 1L)).thenReturn(Optional.of(resume));
+        when(applicationMapper.toEntity(job, candidate, resume, request)).thenReturn(application);
+        when(applicationRepository.save(application)).thenReturn(application);
+        when(applicationMapper.toResponse(application)).thenReturn(expected);
+
+        applicationService.apply(10L, "candidate@example.com", request);
+
+        ArgumentCaptor<String> messageCaptor = ArgumentCaptor.forClass(String.class);
+        verify(notificationService).create(
+                eq(recruiter),
+                eq(NotificationType.APPLICATION_RECEIVED),
+                messageCaptor.capture(),
+                eq(101L)
+        );
+        assertThat(messageCaptor.getValue().length()).isLessThanOrEqualTo(500);
+        assertThat(messageCaptor.getValue()).endsWith("...");
+    }
+
+    @Test
+    void updateStatus_whenStatusUnchanged_doesNotNotifyOrPublishEvent() {
+        User recruiter = createUser(1L, "recruiter@example.com", Role.RECRUITER);
+        User candidate = createUser(2L, "alice@example.com", Role.CANDIDATE);
+        Job job = createJob(10L, JobStatus.OPEN, LocalDate.now().plusDays(7), recruiter);
+        Application application = new Application();
+        ReflectionTestUtils.setField(application, "id", 100L);
+        application.setJob(job);
+        application.setCandidate(candidate);
+        application.setStatus(ApplicationStatus.APPLIED);
+        StatusUpdateRequest request = new StatusUpdateRequest(ApplicationStatus.APPLIED, "Same status");
+        when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
+        when(applicationRepository.findById(100L)).thenReturn(Optional.of(application));
+
+        assertThatThrownBy(() -> applicationService.updateStatus(100L, "recruiter@example.com", request))
+                .isInstanceOf(ConflictException.class);
+        verify(notificationService, never()).create(any(), any(), anyString(), any());
+        verify(eventPublisher, never()).publishEvent(any());
     }
 }

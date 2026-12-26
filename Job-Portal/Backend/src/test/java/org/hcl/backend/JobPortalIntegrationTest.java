@@ -18,6 +18,7 @@ import org.hcl.backend.repository.ApplicationRepository;
 import org.hcl.backend.repository.CompanyRepository;
 import org.hcl.backend.repository.EmailVerificationOtpRepository;
 import org.hcl.backend.repository.JobRepository;
+import org.hcl.backend.repository.NotificationRepository;
 import org.hcl.backend.repository.PasswordResetTokenRepository;
 import org.hcl.backend.repository.ResumeRepository;
 import org.hcl.backend.repository.UserRepository;
@@ -106,12 +107,16 @@ class JobPortalIntegrationTest {
     @Autowired
     private ResumeRepository resumeRepository;
 
+    @Autowired
+    private NotificationRepository notificationRepository;
+
     @MockitoBean
     private JavaMailSender javaMailSender;
 
     @BeforeEach
     void cleanUp() {
         reset(javaMailSender);
+        notificationRepository.deleteAll();
         applicationRepository.deleteAll();
         jobRepository.deleteAll();
         companyRepository.deleteAll();

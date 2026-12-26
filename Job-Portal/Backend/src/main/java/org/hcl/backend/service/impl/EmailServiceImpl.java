@@ -1,5 +1,6 @@
 package org.hcl.backend.service.impl;
 
+import org.hcl.backend.enums.ApplicationStatus;
 import org.hcl.backend.service.EmailService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,6 +56,28 @@ public class EmailServiceImpl implements EmailService {
                 This link expires in %d minutes. If you did not request a password reset, you can ignore this email.
                 """.formatted(fullName, resetLink, resetTokenExpirationMinutes);
         send(toEmail, subject, body, "password reset");
+    }
+
+    @Override
+    public void sendApplicationStatusChangedEmail(String toEmail,
+                                                  String fullName,
+                                                  String jobTitle,
+                                                  String companyName,
+                                                  ApplicationStatus newStatus) {
+        String safeJobTitle = stripLineBreaks(jobTitle);
+        String subject = "Application status updated: " + safeJobTitle;
+        String body = """
+                Hi %s,
+
+                Your application for %s at %s has been updated to: %s.
+
+                Sign in to Job Portal to view the latest details.
+                """.formatted(fullName, jobTitle, companyName, newStatus);
+        send(toEmail, subject, body, "application status change");
+    }
+
+    private String stripLineBreaks(String value) {
+        return value == null ? "" : value.replaceAll("[\\r\\n]+", " ").trim();
     }
 
     private void send(String toEmail, String subject, String body, String emailType) {
