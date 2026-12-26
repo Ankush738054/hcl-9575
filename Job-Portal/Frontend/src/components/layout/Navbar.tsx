@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import type { Role } from '../../types/enums'
 import { Button } from '../ui/Button'
 import { ThemeToggle } from '../ui/ThemeToggle'
+import { NotificationBell } from './NotificationBell'
 
 type NavigationItem = {
   label: string
@@ -104,6 +105,7 @@ export function Navbar() {
             </>
           ) : (
             <>
+              <NotificationBell />
               <span
                 aria-label={`${user.fullName} initials`}
                 className="inline-grid size-10 shrink-0 place-items-center rounded-pill border border-border bg-page text-sm font-bold text-text"
