@@ -4,6 +4,7 @@ import type { ApplicationStatus } from './enums'
 export type ApplicationRequest = {
   coverNote?: string
   resumeId: number
+  aiConsent?: boolean
 }
 
 export type ApplicationResponse = {

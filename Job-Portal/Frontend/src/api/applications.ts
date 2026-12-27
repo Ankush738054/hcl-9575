@@ -12,8 +12,9 @@ export async function applyToJob(
   jobId: number,
   resumeId: number,
   coverNote?: string,
+  aiConsent = false,
 ): Promise<ApplicationResponse> {
-  const request: ApplicationRequest = { resumeId }
+  const request: ApplicationRequest = { resumeId, aiConsent }
   const normalizedCoverNote = coverNote?.trim()
 
   if (normalizedCoverNote) {

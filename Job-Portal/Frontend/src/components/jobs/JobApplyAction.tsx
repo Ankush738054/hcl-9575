@@ -82,6 +82,7 @@ export function JobApplyAction({
   const [resumeRetry, setResumeRetry] = useState(0)
   const [selectedResumeId, setSelectedResumeId] = useState('')
   const [coverNote, setCoverNote] = useState('')
+  const [aiConsent, setAiConsent] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<ApplicationFieldErrors>({})
   const [formError, setFormError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -198,6 +199,7 @@ export function JobApplyAction({
 
   function openApplyModal() {
     setCoverNote('')
+    setAiConsent(false)
     setFieldErrors({})
     setFormError('')
     setIsApplyModalOpen(true)
@@ -251,7 +253,12 @@ export function JobApplyAction({
     setFieldErrors({})
 
     try {
-      const application = await applyToJob(job.id, parsedResumeId, coverNote)
+      const application = await applyToJob(
+        job.id,
+        parsedResumeId,
+        coverNote,
+        aiConsent,
+      )
 
       setCheckState({
         jobId: job.id,
@@ -472,6 +479,21 @@ export function JobApplyAction({
               {coverNote.length}/{MAX_COVER_NOTE_LENGTH}
             </p>
           </div>
+          <label
+            htmlFor="application-ai-consent"
+            className="flex cursor-pointer items-start gap-2.5 text-sm text-text"
+          >
+            <input
+              id="application-ai-consent"
+              type="checkbox"
+              checked={aiConsent}
+              onChange={(event) => setAiConsent(event.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-border accent-accent"
+            />
+            <span>
+              I allow AI (Google Gemini) to analyze my resume for this job.
+            </span>
+          </label>
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <Button
               type="button"

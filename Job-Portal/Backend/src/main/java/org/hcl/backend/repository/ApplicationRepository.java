@@ -29,4 +29,6 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
     Page<Application> findByCandidateId(Long candidateId, Pageable pageable);
     @EntityGraph(attributePaths = {"candidate", "resume"})
     Page<Application> findByJobId(Long jobId, Pageable pageable);
+    @EntityGraph(attributePaths = {"candidate", "resume"})
+    List<Application> findByJobId(Long jobId);
 }
