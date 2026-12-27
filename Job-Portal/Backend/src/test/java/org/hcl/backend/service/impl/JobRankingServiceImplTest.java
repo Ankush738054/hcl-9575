@@ -2,6 +2,8 @@ package org.hcl.backend.service.impl;
 
 import org.hcl.backend.dto.GeminiAnalysisResult;
 import org.hcl.backend.dto.JobRankingResponse;
+import org.hcl.backend.dto.RankingConfirmRequest;
+import org.hcl.backend.dto.RankingConfirmResponse;
 import org.hcl.backend.entity.Application;
 import org.hcl.backend.entity.Company;
 import org.hcl.backend.entity.Job;
@@ -9,8 +11,10 @@ import org.hcl.backend.entity.Resume;
 import org.hcl.backend.entity.ResumeAnalysis;
 import org.hcl.backend.entity.User;
 import org.hcl.backend.enums.ApplicationStatus;
+import org.hcl.backend.enums.NotificationType;
 import org.hcl.backend.enums.RankingState;
 import org.hcl.backend.enums.Role;
+import org.hcl.backend.event.ApplicationStatusChangedEvent;
 import org.hcl.backend.exception.ConflictException;
 import org.hcl.backend.exception.ForbiddenException;
 import org.hcl.backend.exception.GeminiException;
@@ -20,12 +24,14 @@ import org.hcl.backend.repository.ResumeAnalysisRepository;
 import org.hcl.backend.repository.UserRepository;
 import org.hcl.backend.service.FileStorageService;
 import org.hcl.backend.service.GeminiClient;
+import org.hcl.backend.service.NotificationService;
 import org.hcl.backend.service.PdfTextExtractor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
@@ -40,9 +46,12 @@ import java.util.concurrent.Executor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -69,6 +78,12 @@ class JobRankingServiceImplTest {
     @Mock
     private GeminiClient geminiClient;
 
+    @Mock
+    private NotificationService notificationService;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     private JobRankingServiceImpl service;
 
     @BeforeEach
@@ -81,6 +96,8 @@ class JobRankingServiceImplTest {
                 fileStorageService,
                 pdfTextExtractor,
                 geminiClient,
+                notificationService,
+                eventPublisher,
                 Runnable::run,
                 0L,
                 0L
@@ -190,7 +207,8 @@ class JobRankingServiceImplTest {
 
         JobRankingServiceImpl asyncService = new JobRankingServiceImpl(
                 userRepository, jobRepository, applicationRepository, resumeAnalysisRepository,
-                fileStorageService, pdfTextExtractor, geminiClient, blockingExecutor, 0L, 0L);
+                fileStorageService, pdfTextExtractor, geminiClient, notificationService, eventPublisher,
+                blockingExecutor, 0L, 0L);
 
         User recruiter = buildUser(1L, "recruiter@example.com", "Rec", Role.RECRUITER);
         Job job = buildJob(10L, recruiter, LocalDateTime.now());
@@ -319,5 +337,124 @@ class JobRankingServiceImplTest {
         assertThat(result.notRanked()).hasSize(1);
         assertThat(result.notRanked().get(0).applicationId()).isEqualTo(1L);
         verify(geminiClient, times(3)).analyzeResume(any(), any());
+    }
+
+    @Test
+    void confirmRanking_withoutCompletedRun_throwsConflict() {
+        User recruiter = buildUser(1L, "recruiter@example.com", "Rec", Role.RECRUITER);
+        Job job = buildJob(10L, recruiter, LocalDateTime.now());
+        when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
+        when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
+
+        RankingConfirmRequest req = new RankingConfirmRequest(1, LocalDateTime.now(), true);
+        assertThatThrownBy(() -> service.confirmRanking("recruiter@example.com", 10L, req))
+                .isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void confirmRanking_withMismatchedStartedAt_throwsConflict() {
+        User recruiter = buildUser(1L, "recruiter@example.com", "Rec", Role.RECRUITER);
+        Job job = buildJob(10L, recruiter, LocalDateTime.of(2026, 1, 1, 10, 0));
+        when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
+        when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
+        when(applicationRepository.findByJobId(10L)).thenReturn(List.of());
+
+        service.startRanking("recruiter@example.com", 10L);
+        RankingConfirmRequest req = new RankingConfirmRequest(1, LocalDateTime.of(2020, 1, 1, 0, 0), false);
+
+        assertThatThrownBy(() -> service.confirmRanking("recruiter@example.com", 10L, req))
+                .isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void confirmRanking_dryRunReturnsPlannedChangesWithoutModifyingOrNotifying() {
+        User recruiter = buildUser(1L, "recruiter@example.com", "Rec", Role.RECRUITER);
+        LocalDateTime jobTime = LocalDateTime.of(2026, 1, 1, 10, 0);
+        Job job = buildJob(10L, recruiter, jobTime);
+
+        User c1 = buildUser(11L, "c1@example.com", "Alice", Role.CANDIDATE);
+        User c2 = buildUser(12L, "c2@example.com", "Bob", Role.CANDIDATE);
+        Resume r1 = buildResume(101L, c1, "r1.pdf", false);
+        Resume r2 = buildResume(102L, c2, "r2.pdf", false);
+        Application a1 = buildApp(1L, job, c1, r1, ApplicationStatus.APPLIED, true);
+        Application a2 = buildApp(2L, job, c2, r2, ApplicationStatus.UNDER_REVIEW, true);
+
+        when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
+        when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
+        when(applicationRepository.findByJobId(10L)).thenReturn(List.of(a1, a2));
+        when(resumeAnalysisRepository.findLatestByResumeIdAndJobId(101L, 10L))
+                .thenReturn(Optional.of(buildAnalysis(1L, r1, job, 90, jobTime.plusMinutes(1))));
+        when(resumeAnalysisRepository.findLatestByResumeIdAndJobId(102L, 10L))
+                .thenReturn(Optional.of(buildAnalysis(2L, r2, job, 60, jobTime.plusMinutes(1))));
+
+        JobRankingResponse started = service.startRanking("recruiter@example.com", 10L);
+        when(applicationRepository.findById(1L)).thenReturn(Optional.of(a1));
+        when(applicationRepository.findById(2L)).thenReturn(Optional.of(a2));
+
+        RankingConfirmResponse confirm = service.confirmRanking(
+                "recruiter@example.com", 10L, new RankingConfirmRequest(1, started.startedAt(), true));
+
+        assertThat(confirm.dryRun()).isTrue();
+        assertThat(confirm.shortlisted()).hasSize(1);
+        assertThat(confirm.shortlisted().get(0).applicationId()).isEqualTo(1L);
+        assertThat(confirm.rejected()).hasSize(1);
+        assertThat(confirm.rejected().get(0).applicationId()).isEqualTo(2L);
+        assertThat(a1.getStatus()).isEqualTo(ApplicationStatus.APPLIED);
+        assertThat(a2.getStatus()).isEqualTo(ApplicationStatus.UNDER_REVIEW);
+        verify(applicationRepository, never()).save(any());
+        verifyNoInteractions(notificationService, eventPublisher);
+    }
+
+    @Test
+    void confirmRanking_realRunUpdatesEligibleAndSkipsProtectedStatusesAndNotRanked() {
+        User recruiter = buildUser(1L, "recruiter@example.com", "Rec", Role.RECRUITER);
+        LocalDateTime jobTime = LocalDateTime.of(2026, 1, 1, 10, 0);
+        Job job = buildJob(10L, recruiter, jobTime);
+
+        User c1 = buildUser(11L, "c1@example.com", "Alice", Role.CANDIDATE);
+        User c2 = buildUser(12L, "c2@example.com", "Bob", Role.CANDIDATE);
+        User c3 = buildUser(13L, "c3@example.com", "Carol", Role.CANDIDATE);
+        User c4 = buildUser(14L, "c4@example.com", "Dave", Role.CANDIDATE);
+        Resume r1 = buildResume(101L, c1, "r1.pdf", false);
+        Resume r2 = buildResume(102L, c2, "r2.pdf", false);
+        Resume r3 = buildResume(103L, c3, "r3.pdf", false);
+        Resume r4 = buildResume(104L, c4, "r4.pdf", false);
+
+        Application a1 = buildApp(1L, job, c1, r1, ApplicationStatus.APPLIED, true);
+        Application a2 = buildApp(2L, job, c2, r2, ApplicationStatus.UNDER_REVIEW, true);
+        Application a3 = buildApp(3L, job, c3, r3, ApplicationStatus.INTERVIEW, true);
+        Application a4 = buildApp(4L, job, c4, r4, ApplicationStatus.APPLIED, false); // notRanked
+
+        when(userRepository.findByEmail("recruiter@example.com")).thenReturn(Optional.of(recruiter));
+        when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
+        when(applicationRepository.findByJobId(10L)).thenReturn(List.of(a1, a2, a3, a4));
+        when(resumeAnalysisRepository.findLatestByResumeIdAndJobId(101L, 10L))
+                .thenReturn(Optional.of(buildAnalysis(1L, r1, job, 95, jobTime.plusMinutes(1))));
+        when(resumeAnalysisRepository.findLatestByResumeIdAndJobId(102L, 10L))
+                .thenReturn(Optional.of(buildAnalysis(2L, r2, job, 70, jobTime.plusMinutes(1))));
+        when(resumeAnalysisRepository.findLatestByResumeIdAndJobId(103L, 10L))
+                .thenReturn(Optional.of(buildAnalysis(3L, r3, job, 50, jobTime.plusMinutes(1))));
+
+        JobRankingResponse started = service.startRanking("recruiter@example.com", 10L);
+        when(applicationRepository.findById(1L)).thenReturn(Optional.of(a1));
+        when(applicationRepository.findById(2L)).thenReturn(Optional.of(a2));
+        when(applicationRepository.findById(3L)).thenReturn(Optional.of(a3));
+        when(applicationRepository.save(any(Application.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        RankingConfirmResponse confirm = service.confirmRanking(
+                "recruiter@example.com", 10L, new RankingConfirmRequest(1, started.startedAt(), false));
+
+        assertThat(confirm.dryRun()).isFalse();
+        assertThat(confirm.shortlisted()).extracting("applicationId").containsExactly(1L);
+        assertThat(confirm.rejected()).extracting("applicationId").containsExactly(2L);
+        assertThat(confirm.skipped()).extracting("applicationId").containsExactly(3L);
+        assertThat(a1.getStatus()).isEqualTo(ApplicationStatus.SHORTLISTED);
+        assertThat(a2.getStatus()).isEqualTo(ApplicationStatus.REJECTED);
+        assertThat(a3.getStatus()).isEqualTo(ApplicationStatus.INTERVIEW);
+        assertThat(a4.getStatus()).isEqualTo(ApplicationStatus.APPLIED);
+
+        verify(notificationService, times(2)).create(any(), eq(NotificationType.APPLICATION_STATUS_CHANGED), anyString(), any());
+        verify(eventPublisher, times(2)).publishEvent(any(ApplicationStatusChangedEvent.class));
+        verify(applicationRepository, never()).findById(4L);
     }
 }

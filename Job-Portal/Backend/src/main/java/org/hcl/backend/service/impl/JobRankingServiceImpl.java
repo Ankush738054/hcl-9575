@@ -4,6 +4,9 @@ import jakarta.annotation.PreDestroy;
 import org.hcl.backend.dto.GeminiAnalysisResult;
 import org.hcl.backend.dto.JobRankingResponse;
 import org.hcl.backend.dto.RankedApplicantItem;
+import org.hcl.backend.dto.RankingActionItem;
+import org.hcl.backend.dto.RankingConfirmRequest;
+import org.hcl.backend.dto.RankingConfirmResponse;
 import org.hcl.backend.dto.UnrankedApplicantItem;
 import org.hcl.backend.entity.Application;
 import org.hcl.backend.entity.Job;
@@ -11,7 +14,9 @@ import org.hcl.backend.entity.Resume;
 import org.hcl.backend.entity.ResumeAnalysis;
 import org.hcl.backend.entity.User;
 import org.hcl.backend.enums.ApplicationStatus;
+import org.hcl.backend.enums.NotificationType;
 import org.hcl.backend.enums.RankingState;
+import org.hcl.backend.event.ApplicationStatusChangedEvent;
 import org.hcl.backend.exception.BadRequestException;
 import org.hcl.backend.exception.ConflictException;
 import org.hcl.backend.exception.ForbiddenException;
@@ -24,11 +29,13 @@ import org.hcl.backend.repository.UserRepository;
 import org.hcl.backend.service.FileStorageService;
 import org.hcl.backend.service.GeminiClient;
 import org.hcl.backend.service.JobRankingService;
+import org.hcl.backend.service.NotificationService;
 import org.hcl.backend.service.PdfTextExtractor;
 import org.hcl.backend.service.ResumeTextSanitizer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -58,6 +65,7 @@ public class JobRankingServiceImpl implements JobRankingService {
     );
 
     private static final int MAX_RETRIES = 2;
+    private static final int MAX_NOTIFICATION_MESSAGE_LENGTH = 500;
     private static final long DEFAULT_INTER_CALL_DELAY_MS = 500L;
     private static final long DEFAULT_RETRY_BACKOFF_MS = 1000L;
 
@@ -68,6 +76,8 @@ public class JobRankingServiceImpl implements JobRankingService {
     private final FileStorageService fileStorageService;
     private final PdfTextExtractor pdfTextExtractor;
     private final GeminiClient geminiClient;
+    private final NotificationService notificationService;
+    private final ApplicationEventPublisher eventPublisher;
     private final Executor executor;
     private final ExecutorService managedExecutor;
     private final long interCallDelayMs;
@@ -82,7 +92,9 @@ public class JobRankingServiceImpl implements JobRankingService {
                                  ResumeAnalysisRepository resumeAnalysisRepository,
                                  FileStorageService fileStorageService,
                                  PdfTextExtractor pdfTextExtractor,
-                                 GeminiClient geminiClient) {
+                                 GeminiClient geminiClient,
+                                 NotificationService notificationService,
+                                 ApplicationEventPublisher eventPublisher) {
         this.userRepository = userRepository;
         this.jobRepository = jobRepository;
         this.applicationRepository = applicationRepository;
@@ -90,6 +102,8 @@ public class JobRankingServiceImpl implements JobRankingService {
         this.fileStorageService = fileStorageService;
         this.pdfTextExtractor = pdfTextExtractor;
         this.geminiClient = geminiClient;
+        this.notificationService = notificationService;
+        this.eventPublisher = eventPublisher;
         this.managedExecutor = Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "job-ranking-worker");
             t.setDaemon(true);
@@ -107,6 +121,8 @@ public class JobRankingServiceImpl implements JobRankingService {
                           FileStorageService fileStorageService,
                           PdfTextExtractor pdfTextExtractor,
                           GeminiClient geminiClient,
+                          NotificationService notificationService,
+                          ApplicationEventPublisher eventPublisher,
                           Executor executor,
                           long interCallDelayMs,
                           long retryBackoffMs) {
@@ -117,6 +133,8 @@ public class JobRankingServiceImpl implements JobRankingService {
         this.fileStorageService = fileStorageService;
         this.pdfTextExtractor = pdfTextExtractor;
         this.geminiClient = geminiClient;
+        this.notificationService = notificationService;
+        this.eventPublisher = eventPublisher;
         this.managedExecutor = null;
         this.executor = executor;
         this.interCallDelayMs = interCallDelayMs;
@@ -175,6 +193,133 @@ public class JobRankingServiceImpl implements JobRankingService {
             return new JobRankingResponse(jobId, RankingState.IDLE, 0, 0, 0, null, null, List.of(), List.of());
         }
         return run.toResponse();
+    }
+
+    @Override
+    @Transactional
+    public RankingConfirmResponse confirmRanking(String email, Long jobId, RankingConfirmRequest request) {
+        User recruiter = findUserByEmail(email);
+        Job job = findOwnedJob(jobId, recruiter);
+
+        JobRankingRun run = runs.get(jobId);
+        if (run == null || run.getState() != RankingState.COMPLETED) {
+            throw new ConflictException("No completed ranking run found for this job");
+        }
+
+        JobRankingResponse snapshot = run.toResponse();
+        if (snapshot.startedAt() == null || !snapshot.startedAt().equals(request.rankingStartedAt())) {
+            throw new ConflictException("Ranking run does not match the provided startedAt timestamp");
+        }
+
+        List<RankingActionItem> shortlisted = new ArrayList<>();
+        List<RankingActionItem> rejected = new ArrayList<>();
+        List<RankingActionItem> skipped = new ArrayList<>();
+
+        List<RankedApplicantItem> ranked = snapshot.ranked();
+        for (int i = 0; i < ranked.size(); i++) {
+            RankedApplicantItem item = ranked.get(i);
+            boolean isTopN = i < request.topN();
+
+            Application application = applicationRepository.findById(item.applicationId()).orElse(null);
+            if (application == null || !application.getJob().getId().equals(jobId)) {
+                skipped.add(new RankingActionItem(
+                        item.applicationId(), item.candidateName(), item.candidateEmail(),
+                        item.score(), null, null, "Application no longer exists"));
+                continue;
+            }
+
+            ApplicationStatus current = application.getStatus();
+            ApplicationStatus target = resolveTargetStatus(current, isTopN);
+            if (target == null) {
+                skipped.add(new RankingActionItem(
+                        application.getId(), item.candidateName(), item.candidateEmail(),
+                        item.score(), current, null, "Skipped because current status is " + current));
+                continue;
+            }
+
+            RankingActionItem action = new RankingActionItem(
+                    application.getId(), item.candidateName(), item.candidateEmail(),
+                    item.score(), current, target, null);
+            if (target == ApplicationStatus.SHORTLISTED) {
+                shortlisted.add(action);
+            } else {
+                rejected.add(action);
+            }
+
+            if (!request.dryRun()) {
+                applyStatusTransition(application, job, current, target);
+            }
+        }
+
+        return new RankingConfirmResponse(
+                jobId,
+                request.topN(),
+                request.rankingStartedAt(),
+                request.dryRun(),
+                shortlisted,
+                rejected,
+                skipped
+        );
+    }
+
+    private ApplicationStatus resolveTargetStatus(ApplicationStatus current, boolean isTopN) {
+        if (isTopN) {
+            if (current == ApplicationStatus.APPLIED
+                    && current.canTransitionTo(ApplicationStatus.UNDER_REVIEW)
+                    && ApplicationStatus.UNDER_REVIEW.canTransitionTo(ApplicationStatus.SHORTLISTED)) {
+                return ApplicationStatus.SHORTLISTED;
+            }
+            if (current == ApplicationStatus.UNDER_REVIEW
+                    && current.canTransitionTo(ApplicationStatus.SHORTLISTED)) {
+                return ApplicationStatus.SHORTLISTED;
+            }
+            return null;
+        }
+
+        if ((current == ApplicationStatus.APPLIED || current == ApplicationStatus.UNDER_REVIEW)
+                && current.canTransitionTo(ApplicationStatus.REJECTED)) {
+            return ApplicationStatus.REJECTED;
+        }
+        return null;
+    }
+
+    private void applyStatusTransition(Application application,
+                                       Job job,
+                                       ApplicationStatus previousStatus,
+                                       ApplicationStatus newStatus) {
+        application.setStatus(newStatus);
+        Application saved = applicationRepository.save(application);
+        User candidate = saved.getCandidate();
+        String message = truncateMessage(
+                "Your application for " + job.getTitle() + " changed from " + previousStatus + " to " + newStatus);
+        notificationService.create(
+                candidate,
+                NotificationType.APPLICATION_STATUS_CHANGED,
+                message,
+                saved.getId()
+        );
+        eventPublisher.publishEvent(new ApplicationStatusChangedEvent(
+                saved.getId(),
+                candidate.getEmail(),
+                displayName(candidate),
+                job.getTitle(),
+                job.getCompany().getName(),
+                previousStatus,
+                newStatus
+        ));
+    }
+
+    private String displayName(User user) {
+        return user.getFullName() != null && !user.getFullName().isBlank()
+                ? user.getFullName()
+                : user.getEmail();
+    }
+
+    private String truncateMessage(String message) {
+        if (message.length() <= MAX_NOTIFICATION_MESSAGE_LENGTH) {
+            return message;
+        }
+        return message.substring(0, MAX_NOTIFICATION_MESSAGE_LENGTH - 3) + "...";
     }
 
     private void processRun(Job job,
