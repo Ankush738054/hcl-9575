@@ -5,3 +5,20 @@ export type ResumeResponse = {
   fileSize: number
   uploadedAt: string
 }
+
+export type ResumeAnalysisRequest = {
+  consent: boolean
+  jobId?: number
+  jobDescription?: string
+}
+
+export type ResumeAnalysisResponse = {
+  id: number | null
+  resumeId: number
+  jobId: number | null
+  score: number
+  strengths: string
+  missingSkills: string
+  suggestions: string
+  createdAt: string
+}

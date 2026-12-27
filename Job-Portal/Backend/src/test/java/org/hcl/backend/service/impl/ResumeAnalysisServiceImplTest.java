@@ -253,4 +253,29 @@ class ResumeAnalysisServiceImplTest {
         assertThatThrownBy(() -> service.getLatestAnalysis("alice@example.com", 1L, 20L))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
+
+    @Test
+    void analyzeResume_withPastedJobDescription_callsGeminiWithoutSavingOrLookingUpJob() {
+        User user = buildUser(10L, "Alice Johnson", "alice@example.com");
+        Resume resume = buildResume(1L, user, "stored.pdf");
+        Resource pdf = new ByteArrayResource(new byte[]{1, 2, 3});
+        String jd = "Need Spring Boot and PostgreSQL experience";
+
+        when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.of(user));
+        when(resumeRepository.findByIdAndCandidateIdAndDeletedFalse(1L, 10L)).thenReturn(Optional.of(resume));
+        when(fileStorageService.load("stored.pdf")).thenReturn(pdf);
+        when(pdfTextExtractor.extractText(pdf)).thenReturn("Java Spring Boot developer");
+        when(geminiClient.analyzeResume(any(), eq(jd)))
+                .thenReturn(new GeminiAnalysisResult(79, "Spring Boot match", "PostgreSQL", "Add DB projects"));
+
+        ResumeAnalysisResponse response = service.analyzeResume(
+                "alice@example.com", 1L, new ResumeAnalysisRequest(true, null, jd));
+
+        assertThat(response.id()).isNull();
+        assertThat(response.jobId()).isNull();
+        assertThat(response.score()).isEqualTo(79);
+        assertThat(response.missingSkills()).isEqualTo("PostgreSQL");
+        verify(jobRepository, never()).findById(any());
+        verify(resumeAnalysisRepository, never()).save(any());
+    }
 }

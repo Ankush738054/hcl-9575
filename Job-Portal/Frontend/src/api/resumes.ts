@@ -1,7 +1,11 @@
 // Manages candidate resume uploads, listings, deletions, and authenticated PDF downloads.
 import client, { toApiError } from './client'
 import type { ApiError } from '../types/api'
-import type { ResumeResponse } from '../types/resume'
+import type {
+  ResumeAnalysisRequest,
+  ResumeAnalysisResponse,
+  ResumeResponse,
+} from '../types/resume'
 
 function triggerBlobDownload(blob: Blob, fileName: string): void {
   const objectUrl = URL.createObjectURL(blob)
@@ -99,4 +103,46 @@ export async function downloadApplicantResume(
   fileName: string,
 ): Promise<void> {
   await downloadPdf(`/applications/${applicationId}/resume`, fileName)
+}
+
+export async function analyzeResume(
+  resumeId: number,
+  request: ResumeAnalysisRequest,
+): Promise<ResumeAnalysisResponse> {
+  const body: ResumeAnalysisRequest = { consent: request.consent }
+  if (request.jobId !== undefined) {
+    body.jobId = request.jobId
+  }
+  const jd = request.jobDescription?.trim()
+  if (jd) {
+    body.jobDescription = jd
+  }
+
+  const response = await client.post<ResumeAnalysisResponse>(
+    `/candidates/me/resumes/${resumeId}/analysis`,
+    body,
+  )
+  return response.data
+}
+
+export async function getLatestResumeAnalysis(
+  resumeId: number,
+  jobId?: number,
+  signal?: AbortSignal,
+): Promise<ResumeAnalysisResponse | null> {
+  try {
+    const response = await client.get<ResumeAnalysisResponse>(
+      `/candidates/me/resumes/${resumeId}/analysis`,
+      {
+        ...(jobId !== undefined ? { params: { jobId } } : {}),
+        ...(signal ? { signal } : {}),
+      },
+    )
+    return response.data
+  } catch (error: unknown) {
+    if (toApiError(error).status === 404) {
+      return null
+    }
+    throw error
+  }
 }

@@ -60,6 +60,29 @@ public class ResumeAnalysisServiceImpl implements ResumeAnalysisService {
 
         User user = findUserByEmail(email);
         Resume resume = findOwnedResume(resumeId, user.getId());
+
+        String customJobDescription = request.jobDescription() == null ? "" : request.jobDescription().trim();
+        if (!customJobDescription.isEmpty()) {
+            Resource pdfResource = fileStorageService.load(resume.getStoredFileName());
+            String rawText = pdfTextExtractor.extractText(pdfResource);
+            String sanitizedText = ResumeTextSanitizer.sanitize(rawText, user.getFullName(), user.getEmail());
+            if (sanitizedText.isBlank()) {
+                throw new BadRequestException(
+                        "Resume PDF contains no extractable text. Scanned or image-only PDFs are not supported.");
+            }
+            GeminiAnalysisResult result = geminiClient.analyzeResume(sanitizedText, customJobDescription);
+            return new ResumeAnalysisResponse(
+                    null,
+                    resume.getId(),
+                    null,
+                    result.score(),
+                    result.strengths(),
+                    result.missingSkills(),
+                    result.suggestions(),
+                    java.time.LocalDateTime.now()
+            );
+        }
+
         Job job = request.jobId() == null ? null : findJob(request.jobId());
 
         Optional<ResumeAnalysis> existingOpt =

@@ -1,6 +1,6 @@
 // Displays and manages the authenticated candidate's uploaded PDF resumes.
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { Download, FileText, Trash2, Upload } from 'lucide-react'
+import { Download, FileText, Sparkles, Trash2, Upload } from 'lucide-react'
 import { toApiError } from '../../api/client'
 import {
   deleteResume,
@@ -14,6 +14,7 @@ import { ErrorMessage } from '../ui/ErrorMessage'
 import { Modal } from '../ui/Modal'
 import { useToast } from '../ui/Toast'
 import type { ResumeResponse } from '../../types/resume'
+import { ResumeAnalysisModal } from './ResumeAnalysisModal'
 
 const MAX_RESUMES = 2
 const MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024
@@ -66,6 +67,7 @@ export function MyResumesSection() {
   const [isUploading, setIsUploading] = useState(false)
   const [downloadingId, setDownloadingId] = useState<number | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<ResumeResponse | null>(null)
+  const [analyzeTarget, setAnalyzeTarget] = useState<ResumeResponse | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
 
@@ -273,7 +275,16 @@ export function MyResumesSection() {
                   </p>
                 </div>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setAnalyzeTarget(resume)}
+                >
+                  <Sparkles aria-hidden="true" size={15} />
+                  Analyze
+                </Button>
                 <Button
                   type="button"
                   size="sm"
@@ -346,6 +357,10 @@ export function MyResumesSection() {
           </div>
         </div>
       </Modal>
+      <ResumeAnalysisModal
+        resume={analyzeTarget}
+        onClose={() => setAnalyzeTarget(null)}
+      />
     </Card>
   )
 }
