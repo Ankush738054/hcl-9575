@@ -19,6 +19,7 @@ const roleNavigation: Record<Role, NavigationItem[]> = {
     { label: 'My Profile', to: '/candidate/profile' },
   ],
   RECRUITER: [
+    { label: 'Dashboard', to: '/recruiter/dashboard' },
     { label: 'My Jobs', to: '/recruiter/jobs' },
     { label: 'Post a Job', to: '/recruiter/jobs/new' },
     { label: 'Company', to: '/recruiter/company' },
