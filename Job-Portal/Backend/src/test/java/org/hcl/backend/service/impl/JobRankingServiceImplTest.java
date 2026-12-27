@@ -291,7 +291,7 @@ class JobRankingServiceImplTest {
     }
 
     @Test
-    void startRanking_retries429And503AndContinuesAfterOneFailure() {
+    void startRanking_retries503DoesNotRetry429AndContinuesAfterFailure() {
         User recruiter = buildUser(1L, "recruiter@example.com", "Rec", Role.RECRUITER);
         Job job = buildJob(10L, recruiter, LocalDateTime.of(2026, 1, 1, 10, 0));
 
@@ -311,10 +311,13 @@ class JobRankingServiceImplTest {
         Resource pdf2 = new ByteArrayResource(new byte[]{2});
         when(fileStorageService.load("r1.pdf")).thenReturn(pdf1);
         when(fileStorageService.load("r2.pdf")).thenReturn(pdf2);
-        when(pdfTextExtractor.extractText(pdf1)).thenThrow(new RuntimeException("corrupt pdf"));
+        when(pdfTextExtractor.extractText(pdf1)).thenReturn("Java developer");
         when(pdfTextExtractor.extractText(pdf2)).thenReturn("Spring Boot Java developer");
         when(geminiClient.analyzeResume(any(), any()))
+                // First applicant hits 429 -> must NOT be retried (fails immediately)
                 .thenThrow(new GeminiException(HttpStatus.TOO_MANY_REQUESTS, "rate limit"))
+                // Second applicant hits 503 twice -> retried and succeeds on 3rd attempt
+                .thenThrow(new GeminiException(HttpStatus.SERVICE_UNAVAILABLE, "unavailable"))
                 .thenThrow(new GeminiException(HttpStatus.SERVICE_UNAVAILABLE, "unavailable"))
                 .thenReturn(new GeminiAnalysisResult(81, "Solid Java", "Docker", "Add Docker"));
         when(resumeAnalysisRepository.save(any(ResumeAnalysis.class))).thenAnswer(inv -> {
@@ -336,7 +339,7 @@ class JobRankingServiceImplTest {
         assertThat(result.ranked().get(0).score()).isEqualTo(81);
         assertThat(result.notRanked()).hasSize(1);
         assertThat(result.notRanked().get(0).applicationId()).isEqualTo(1L);
-        verify(geminiClient, times(3)).analyzeResume(any(), any());
+        verify(geminiClient, times(4)).analyzeResume(any(), any());
     }
 
     @Test

@@ -389,8 +389,7 @@ public class JobRankingServiceImpl implements JobRankingService {
             try {
                 return geminiClient.analyzeResume(sanitizedText, jobDescription);
             } catch (GeminiException ex) {
-                boolean retryable = ex.getStatus() == HttpStatus.TOO_MANY_REQUESTS
-                        || ex.getStatus() == HttpStatus.SERVICE_UNAVAILABLE;
+                boolean retryable = ex.getStatus() == HttpStatus.SERVICE_UNAVAILABLE;
                 if (!retryable || attempt >= MAX_RETRIES) {
                     throw ex;
                 }

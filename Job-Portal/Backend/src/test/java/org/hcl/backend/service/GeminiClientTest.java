@@ -283,4 +283,20 @@ class GeminiClientTest {
 
         mockServer.verify();
     }
+
+    @Test
+    void mockModeReturnsSampleResultLabelledMockWithoutKeyOrServerCall() {
+        RestClient.Builder builder = RestClient.builder()
+                .baseUrl("https://generativelanguage.googleapis.com");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        GeminiClient mockClient = new GeminiClient(builder.build(), objectMapper, "", TEST_MODEL, "medium", true);
+
+        GeminiAnalysisResult result = mockClient.analyzeResume(SAMPLE_RESUME, SAMPLE_JOB);
+
+        assertThat(result.score()).isBetween(0, 100);
+        assertThat(result.strengths()).contains("MOCK");
+        assertThat(result.missingSkills()).contains("MOCK");
+        assertThat(result.suggestions()).contains("MOCK");
+        server.verify();
+    }
 }

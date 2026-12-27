@@ -39,6 +39,7 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
       GEMINI_THINKING_LEVEL: ${GEMINI_THINKING_LEVEL:-medium}
+      GEMINI_MOCK: ${GEMINI_MOCK:-false}
     volumes:
       - uploads_data:/app/uploads
   frontend:

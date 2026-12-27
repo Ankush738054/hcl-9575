@@ -40,28 +40,40 @@ public class GeminiClient {
     private final String apiKey;
     private final String model;
     private final String thinkingLevel;
+    private final boolean mockEnabled;
 
     @Autowired
     public GeminiClient(ObjectMapper objectMapper,
                         @Value("${gemini.api-key:}") String apiKey,
                         @Value("${gemini.model:gemini-3.8-flash}") String model,
                         @Value("${gemini.thinking-level:medium}") String thinkingLevel,
+                        @Value("${gemini.mock:false}") boolean mockEnabled,
                         @Value("${gemini.base-url:https://generativelanguage.googleapis.com}") String baseUrl,
                         @Value("${gemini.connect-timeout-ms:5000}") int connectTimeoutMs,
                         @Value("${gemini.read-timeout-ms:30000}") int readTimeoutMs) {
-        this(buildRestClient(baseUrl, connectTimeoutMs, readTimeoutMs), objectMapper, apiKey, model, thinkingLevel);
+        this(buildRestClient(baseUrl, connectTimeoutMs, readTimeoutMs), objectMapper, apiKey, model, thinkingLevel, mockEnabled);
     }
 
     GeminiClient(RestClient restClient, ObjectMapper objectMapper, String apiKey, String model) {
-        this(restClient, objectMapper, apiKey, model, "medium");
+        this(restClient, objectMapper, apiKey, model, "medium", false);
     }
 
     GeminiClient(RestClient restClient, ObjectMapper objectMapper, String apiKey, String model, String thinkingLevel) {
+        this(restClient, objectMapper, apiKey, model, thinkingLevel, false);
+    }
+
+    GeminiClient(RestClient restClient,
+                 ObjectMapper objectMapper,
+                 String apiKey,
+                 String model,
+                 String thinkingLevel,
+                 boolean mockEnabled) {
         this.restClient = restClient;
         this.objectMapper = objectMapper;
         this.apiKey = apiKey;
         this.model = model;
         this.thinkingLevel = thinkingLevel;
+        this.mockEnabled = mockEnabled;
     }
 
     private static RestClient buildRestClient(String baseUrl, int connectTimeoutMs, int readTimeoutMs) {
@@ -77,11 +89,20 @@ public class GeminiClient {
     }
 
     public GeminiAnalysisResult analyzeResume(String resumeText, String jobDescription) {
-        if (apiKey == null || apiKey.isBlank()) {
-            throw new GeminiException(HttpStatus.SERVICE_UNAVAILABLE, "AI analysis is not configured");
-        }
         if (resumeText == null || resumeText.isBlank()) {
             throw new BadRequestException("Resume text is required for AI analysis");
+        }
+        if (mockEnabled) {
+            log.info("Returning MOCK Gemini analysis result (gemini.mock=true)");
+            return new GeminiAnalysisResult(
+                    78,
+                    "[MOCK] Solid core skills and structured experience relevant to the role.",
+                    "[MOCK] Cloud deployment and automated testing experience could be clearer.",
+                    "[MOCK] Add measurable outcomes and highlight tools mentioned in the job description."
+            );
+        }
+        if (apiKey == null || apiKey.isBlank()) {
+            throw new GeminiException(HttpStatus.SERVICE_UNAVAILABLE, "AI analysis is not configured");
         }
 
         String prompt = buildPrompt(resumeText, jobDescription);

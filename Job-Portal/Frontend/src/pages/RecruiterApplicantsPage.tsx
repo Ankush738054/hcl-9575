@@ -1,11 +1,12 @@
 // Displays applicants for a recruiter-owned job and manages their application status.
 import { useEffect, useState } from 'react'
-import { BriefcaseBusiness, Download, Mail } from 'lucide-react'
+import { BriefcaseBusiness, Download, Mail, Sparkles } from 'lucide-react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { getJobApplicants, updateApplicantStatus } from '../api/recruiterApplicants'
 import { toApiError } from '../api/client'
 import { downloadApplicantResume } from '../api/resumes'
 import { getJobById } from '../api/jobs'
+import { JobRankingPanel } from '../components/applications/JobRankingPanel'
 import { PageContainer } from '../components/layout/PageContainer'
 import { CandidateAvatar } from '../components/profile/CandidateAvatar'
 import { Badge } from '../components/ui/Badge'
@@ -355,6 +356,7 @@ export default function RecruiterApplicantsPage() {
   })
   const [retryCount, setRetryCount] = useState(0)
   const [conflictMessage, setConflictMessage] = useState('')
+  const [showRankingPanel, setShowRankingPanel] = useState(false)
   const jobId = Number(id)
   const currentPage = getPageNumber(searchParams.get('page'))
   const requestedSort = searchParams.get('sort')
@@ -471,22 +473,43 @@ export default function RecruiterApplicantsPage() {
   return (
     <PageContainer className="py-10 sm:py-14">
       <div className="mx-auto max-w-[1120px]">
-        <div className="mb-8">
-          <p className="text-sm font-bold uppercase tracking-[0.1em] text-accent-text">
-            Recruiter dashboard
-          </p>
-          <h1 className="mt-2 break-words text-3xl font-extrabold tracking-tight text-text sm:text-4xl">
-            {applicantsState.status === 'ready'
-              ? `Applicants for ${applicantsState.job.title}`
-              : 'Job applicants'}
-          </h1>
-          {pageData && (
-            <p className="mt-2 text-sm text-muted">
-              {pageData.totalElements}{' '}
-              {pageData.totalElements === 1 ? 'applicant' : 'applicants'}
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-sm font-bold uppercase tracking-[0.1em] text-accent-text">
+              Recruiter dashboard
             </p>
+            <h1 className="mt-2 break-words text-3xl font-extrabold tracking-tight text-text sm:text-4xl">
+              {applicantsState.status === 'ready'
+                ? `Applicants for ${applicantsState.job.title}`
+                : 'Job applicants'}
+            </h1>
+            {pageData && (
+              <p className="mt-2 text-sm text-muted">
+                {pageData.totalElements}{' '}
+                {pageData.totalElements === 1 ? 'applicant' : 'applicants'}
+              </p>
+            )}
+          </div>
+          {pageData && pageData.totalElements > 0 && (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => setShowRankingPanel((open) => !open)}
+            >
+              <Sparkles aria-hidden="true" size={15} />
+              Rank with AI
+            </Button>
           )}
         </div>
+
+        {showRankingPanel && Number.isSafeInteger(jobId) && jobId >= 1 && (
+          <JobRankingPanel
+            jobId={jobId}
+            onClose={() => setShowRankingPanel(false)}
+            onConfirmed={() => setRetryCount((count) => count + 1)}
+          />
+        )}
 
         {conflictMessage && (
           <div className="mb-6">

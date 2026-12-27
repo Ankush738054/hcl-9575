@@ -2,6 +2,9 @@
 import client from './client'
 import type { Page } from '../types/api'
 import type {
+  JobRankingResponse,
+  RankingConfirmRequest,
+  RankingConfirmResponse,
   RecruiterApplicantResponse,
   StatusUpdateRequest,
 } from '../types/application'
@@ -33,5 +36,36 @@ export async function updateApplicantStatus(
     request,
   )
 
+  return response.data
+}
+
+export async function startJobRanking(
+  jobId: number,
+): Promise<JobRankingResponse> {
+  const response = await client.post<JobRankingResponse>(
+    `/jobs/${jobId}/ranking`,
+  )
+  return response.data
+}
+
+export async function getJobRanking(
+  jobId: number,
+  signal?: AbortSignal,
+): Promise<JobRankingResponse> {
+  const response = await client.get<JobRankingResponse>(
+    `/jobs/${jobId}/ranking`,
+    signal ? { signal } : undefined,
+  )
+  return response.data
+}
+
+export async function confirmJobRanking(
+  jobId: number,
+  request: RankingConfirmRequest,
+): Promise<RankingConfirmResponse> {
+  const response = await client.post<RankingConfirmResponse>(
+    `/jobs/${jobId}/ranking/confirm`,
+    request,
+  )
   return response.data
 }
