@@ -29,9 +29,15 @@ type ToastProviderProps = {
 const ToastContext = createContext<ToastContextValue | null>(null)
 
 const variantClasses: Record<ToastVariant, string> = {
-  success: 'border-success/20 bg-success-soft text-success',
-  error: 'border-danger/20 bg-danger-soft text-danger',
-  info: 'border-info/20 bg-info-soft text-info',
+  success: 'border-ink-border bg-ink-surface text-ink-fg',
+  error: 'border-danger/30 bg-danger-soft text-danger',
+  info: 'border-lavender bg-lavender-soft text-info',
+}
+
+const variantIconClasses: Record<ToastVariant, string> = {
+  success: 'text-mint',
+  error: 'text-danger',
+  info: 'text-info',
 }
 
 const variantIcons = {
@@ -88,7 +94,7 @@ export function ToastProvider({ children }: ToastProviderProps) {
       {children}
       <div
         aria-label="Notifications"
-        className="fixed bottom-8 right-8 z-50 flex w-[min(400px,calc(100vw-4rem))] flex-col gap-4"
+        className="fixed bottom-6 right-6 z-50 flex w-[min(380px,calc(100vw-3rem))] flex-col gap-3"
       >
         {toasts.map((toast) => {
           const Icon = variantIcons[toast.variant]
@@ -97,18 +103,22 @@ export function ToastProvider({ children }: ToastProviderProps) {
           return (
             <div
               key={toast.id}
-              className={`flex items-start gap-4 rounded-control border p-4 ${variantClasses[toast.variant]}`}
+              className={`flex items-start gap-3 rounded-[18px] border p-4 shadow-float ${variantClasses[toast.variant]}`}
               role={isError ? 'alert' : 'status'}
             >
-              <Icon aria-hidden="true" className="mt-2 shrink-0" size={20} />
-              <p className="flex-1 text-sm font-medium">{toast.message}</p>
+              <Icon
+                aria-hidden="true"
+                className={`mt-0.5 shrink-0 ${variantIconClasses[toast.variant]}`}
+                size={18}
+              />
+              <p className="flex-1 text-sm font-semibold leading-5">{toast.message}</p>
               <button
                 type="button"
                 aria-label="Dismiss notification"
-                className="inline-grid size-8 shrink-0 place-items-center rounded-control transition-colors duration-150 hover:bg-surface focus-visible:outline-2 focus-visible:outline-current"
+                className="inline-grid size-7 shrink-0 cursor-pointer place-items-center rounded-pill opacity-70 transition-opacity hover:opacity-100 focus-visible:outline-2 focus-visible:outline-current"
                 onClick={() => dismissToast(toast.id)}
               >
-                <X aria-hidden="true" size={16} />
+                <X aria-hidden="true" size={14} />
               </button>
             </div>
           )

@@ -22,14 +22,14 @@ const STATUS_META: Record<
   ApplicationStatus,
   { label: string; color: string }
 > = {
-  APPLIED: { label: 'Applied', color: 'var(--info)' },
-  UNDER_REVIEW: { label: 'Under review', color: '#6366F1' },
-  SHORTLISTED: { label: 'Shortlisted', color: 'var(--accent)' },
-  INTERVIEW: { label: 'Interview', color: 'var(--warning)' },
-  OFFERED: { label: 'Offered', color: '#14B8A6' },
-  HIRED: { label: 'Hired', color: 'var(--success)' },
-  REJECTED: { label: 'Rejected', color: 'var(--danger)' },
-  WITHDRAWN: { label: 'Withdrawn', color: 'var(--dot)' },
+  APPLIED: { label: 'Applied', color: '#9C97A8' },
+  UNDER_REVIEW: { label: 'Under review', color: '#C4B5FD' },
+  SHORTLISTED: { label: 'Shortlisted', color: '#6366F1' },
+  INTERVIEW: { label: 'Interview', color: '#4F46E5' },
+  OFFERED: { label: 'Offered', color: '#F472B6' },
+  HIRED: { label: 'Hired', color: '#14B8A6' },
+  REJECTED: { label: 'Rejected', color: '#F04438' },
+  WITHDRAWN: { label: 'Withdrawn', color: '#CBD5E1' },
 }
 
 function StatusTooltip({

@@ -203,18 +203,38 @@ export function ResumeAnalysisModal({
         {isLoadingSaved ? (
           <p className="text-sm text-muted">Checking for saved analysis…</p>
         ) : analysis ? (
-          <div className="space-y-4 rounded-control border border-border bg-page p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                  Score
-                </p>
-                <p className="text-2xl font-bold text-text">
-                  {analysis.score}
-                  <span className="text-sm font-normal text-muted"> / 100</span>
-                </p>
+          <div className="dark-bento-glow space-y-5 rounded-[20px] border border-ink-border p-5 text-ink-fg">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div
+                  className="grid size-20 shrink-0 place-items-center rounded-full"
+                  style={{
+                    background: `conic-gradient(var(--accent-light) ${Math.min(100, Math.max(0, analysis.score)) * 3.6}deg, rgb(255 255 255 / 0.14) 0deg)`,
+                  }}
+                >
+                  <div className="grid size-16 place-items-center rounded-full bg-ink-surface text-center">
+                    <span className="text-xl font-extrabold leading-none text-ink-fg">
+                      {analysis.score}
+                    </span>
+                    <span className="text-[9px] font-semibold text-ink-muted">
+                      / 100
+                    </span>
+                  </div>
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-accent-light">
+                    Resume score
+                  </p>
+                  <p className="mt-1 text-lg font-extrabold text-ink-fg">
+                    {analysis.score >= 80
+                      ? 'Strong match'
+                      : analysis.score >= 60
+                        ? 'Good foundation'
+                        : 'Needs polish'}
+                  </p>
+                </div>
               </div>
-              <p className="text-xs text-muted">
+              <p className="text-[11px] font-medium text-ink-muted">
                 Analyzed{' '}
                 <time dateTime={analysis.createdAt}>
                   {formatAnalyzedAt(analysis.createdAt)}
@@ -222,35 +242,33 @@ export function ResumeAnalysisModal({
               </p>
             </div>
 
-            <div
-              className="h-2 w-full overflow-hidden rounded-full bg-border"
-              aria-hidden="true"
-            >
-              <div
-                className="h-full rounded-full bg-accent"
-                style={{ width: `${Math.min(100, Math.max(0, analysis.score))}%` }}
-              />
-            </div>
+            <div className="space-y-3 border-t border-white/10 pt-4 text-sm">
+              <div className="space-y-1">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-accent-light">
+                  Strengths
+                </h3>
+                <p className="whitespace-pre-wrap break-words text-sm leading-6 text-ink-fg/90">
+                  {analysis.strengths}
+                </p>
+              </div>
 
-            <div className="space-y-1">
-              <h3 className="text-sm font-semibold text-text">Strengths</h3>
-              <p className="whitespace-pre-wrap break-words text-sm text-muted">
-                {analysis.strengths}
-              </p>
-            </div>
+              <div className="space-y-1">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-pink">
+                  Missing skills
+                </h3>
+                <p className="whitespace-pre-wrap break-words text-sm leading-6 text-ink-fg/90">
+                  {analysis.missingSkills}
+                </p>
+              </div>
 
-            <div className="space-y-1">
-              <h3 className="text-sm font-semibold text-text">Missing skills</h3>
-              <p className="whitespace-pre-wrap break-words text-sm text-muted">
-                {analysis.missingSkills}
-              </p>
-            </div>
-
-            <div className="space-y-1">
-              <h3 className="text-sm font-semibold text-text">Suggestions</h3>
-              <p className="whitespace-pre-wrap break-words text-sm text-muted">
-                {analysis.suggestions}
-              </p>
+              <div className="space-y-1">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-lavender">
+                  Suggestions
+                </h3>
+                <p className="whitespace-pre-wrap break-words text-sm leading-6 text-ink-fg/90">
+                  {analysis.suggestions}
+                </p>
+              </div>
             </div>
           </div>
         ) : (

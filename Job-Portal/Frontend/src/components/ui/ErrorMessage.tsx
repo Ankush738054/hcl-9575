@@ -12,13 +12,13 @@ export function ErrorMessage({
 }: ErrorMessageProps) {
   return (
     <div
-      className="flex items-start gap-4 rounded-control border border-danger/20 bg-danger-soft p-4 text-danger"
+      className="flex items-start gap-3 rounded-[16px] border border-danger/25 bg-danger-soft p-4 text-danger"
       role="alert"
     >
-      <CircleAlert aria-hidden="true" className="mt-2 shrink-0" size={20} />
+      <CircleAlert aria-hidden="true" className="mt-0.5 shrink-0" size={18} />
       <div>
-        <p className="text-sm font-medium">{title}</p>
-        <p className="mt-2 text-sm">{message}</p>
+        <p className="text-sm font-bold">{title}</p>
+        <p className="mt-1 text-sm leading-5">{message}</p>
       </div>
     </div>
   )

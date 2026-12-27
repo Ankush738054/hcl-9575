@@ -247,7 +247,7 @@ export default function RecruiterJobsPage() {
           </div>
           <Link
             to="/recruiter/jobs/new"
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-control border border-accent bg-accent px-6 text-sm font-medium text-accent-fg transition-colors hover:border-accent-hover hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-accent"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-pill bg-ink px-6 text-sm font-semibold text-page transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-accent dark:bg-accent dark:text-accent-fg"
           >
             <Plus aria-hidden="true" size={17} />
             Post a job
@@ -281,7 +281,7 @@ export default function RecruiterJobsPage() {
             action={
               <Link
                 to="/recruiter/jobs/new"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-control border border-accent bg-accent px-6 text-sm font-medium text-accent-fg transition-colors hover:border-accent-hover hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-accent"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-pill bg-ink px-6 text-sm font-semibold text-page transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-accent dark:bg-accent dark:text-accent-fg"
               >
                 <Plus aria-hidden="true" size={17} />
                 Post your first job
@@ -307,10 +307,10 @@ export default function RecruiterJobsPage() {
                     key={status}
                     type="button"
                     aria-pressed={statusFilter === status}
-                    className={`rounded-pill border px-4 py-2 text-xs font-semibold transition-colors ${
+                    className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-pill border px-4 text-xs font-bold capitalize transition-colors ${
                       statusFilter === status
-                        ? 'border-accent bg-accent-soft text-accent-text'
-                        : 'border-border bg-surface text-muted hover:bg-page'
+                        ? 'border-ink bg-ink text-page dark:border-accent dark:bg-accent dark:text-accent-fg'
+                        : 'border-border bg-surface text-text hover:border-text/40'
                     }`}
                     onClick={() => chooseStatus(status)}
                   >

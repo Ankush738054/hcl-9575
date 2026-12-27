@@ -140,8 +140,10 @@ export function ApplicationsPerJobChart({
                 <Bar
                   dataKey="count"
                   fill="var(--accent)"
-                  radius={[0, 6, 6, 0]}
-                  barSize={22}
+                  stroke="transparent"
+                  strokeWidth={0}
+                  radius={[0, 10, 10, 0]}
+                  barSize={24}
                 />
               </BarChart>
             </ResponsiveContainer>

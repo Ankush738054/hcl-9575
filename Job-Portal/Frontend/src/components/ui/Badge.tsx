@@ -1,4 +1,4 @@
-// Displays application and job statuses with soft semantic colors.
+// Displays application and job statuses with crisp RozgarHub accent pill colors.
 import type { ApplicationStatus, JobStatus } from '../../types/enums'
 
 export type BadgeStatus = ApplicationStatus | JobStatus
@@ -9,16 +9,16 @@ export type BadgeProps = {
 }
 
 const statusClasses: Record<BadgeStatus, string> = {
-  APPLIED: 'bg-info-soft text-info',
-  UNDER_REVIEW: 'bg-warning-soft text-warning',
-  SHORTLISTED: 'bg-accent-soft text-accent-text',
-  INTERVIEW: 'bg-info-soft text-info',
-  OFFERED: 'bg-accent-soft text-accent-text',
+  APPLIED: 'bg-surface-muted text-text',
+  UNDER_REVIEW: 'bg-lavender-soft text-info',
+  SHORTLISTED: 'bg-lavender text-lavender-ink',
+  INTERVIEW: 'bg-accent text-accent-fg',
+  OFFERED: 'bg-ink-surface text-ink-fg dark:bg-accent-light dark:text-ink-surface',
   HIRED: 'bg-success-soft text-success',
   REJECTED: 'bg-danger-soft text-danger',
-  WITHDRAWN: 'bg-page text-muted',
+  WITHDRAWN: 'bg-surface-muted text-muted',
   OPEN: 'bg-success-soft text-success',
-  CLOSED: 'bg-page text-muted',
+  CLOSED: 'bg-surface-muted text-muted',
 }
 
 export function Badge({ status, className = '' }: BadgeProps) {
@@ -26,9 +26,9 @@ export function Badge({ status, className = '' }: BadgeProps) {
 
   return (
     <span
-      className={`inline-flex min-h-8 items-center rounded-pill px-4 py-2 text-xs font-semibold ${statusClasses[status]} ${className}`}
+      className={`inline-flex min-h-7 items-center rounded-pill px-3.5 py-1 text-xs font-bold capitalize tracking-tight ${statusClasses[status]} ${className}`}
     >
-      {label}
+      {label.toLowerCase()}
     </span>
   )
 }

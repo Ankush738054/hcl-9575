@@ -1,6 +1,6 @@
-// Provides URL-synchronized job search, paging, and a desktop split detail view.
+// Provides URL-synchronized job search, pill filters, paging, and a desktop split detail view.
 import { useEffect, useRef, useState } from 'react'
-import { ExternalLink, SearchX } from 'lucide-react'
+import { Check, ChevronDown, ExternalLink, SearchX } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toApiError } from '../api/client'
 import { getJobById, searchJobs } from '../api/jobs'
@@ -14,7 +14,6 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { ErrorMessage } from '../components/ui/ErrorMessage'
 import { FilterChips } from '../components/ui/FilterChips'
 import { Pagination } from '../components/ui/Pagination'
-import { Select } from '../components/ui/Select'
 import { SkeletonCard } from '../components/ui/SkeletonCard'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useSavedJobIds } from '../hooks/useSavedJobIds'
@@ -26,10 +25,10 @@ const PAGE_SIZE = 10
 const DEFAULT_SORT = 'createdAt,desc'
 
 const jobTypeOptions: Array<{ value: JobType; label: string }> = [
-  { value: 'FULL_TIME', label: 'Full time' },
-  { value: 'PART_TIME', label: 'Part time' },
-  { value: 'INTERNSHIP', label: 'Internship' },
+  { value: 'FULL_TIME', label: 'Full-time' },
+  { value: 'PART_TIME', label: 'Part-time' },
   { value: 'CONTRACT', label: 'Contract' },
+  { value: 'INTERNSHIP', label: 'Internship' },
 ]
 
 const sortOptions = [
@@ -38,9 +37,9 @@ const sortOptions = [
   { value: 'title,asc', label: 'Title (A-Z)' },
   { value: 'location,asc', label: 'Location (A-Z)' },
   { value: 'deadline,asc', label: 'Deadline (soonest)' },
-  { value: 'salaryMin,asc', label: 'Salary (lowest first)' },
-  { value: 'salaryMax,desc', label: 'Salary (highest first)' },
-  { value: 'experienceRequired,asc', label: 'Experience (lowest first)' },
+  { value: 'salaryMin,asc', label: 'Salary (lowest)' },
+  { value: 'salaryMax,desc', label: 'Salary (highest)' },
+  { value: 'experienceRequired,asc', label: 'Experience (lowest)' },
 ]
 
 type SearchUpdates = Partial<
@@ -81,6 +80,8 @@ export default function JobsPage() {
   const requestSequence = useRef(0)
   const lastSearchKey = useRef<string | null>(null)
   const selectionHandledRequest = useRef<number | null>(null)
+  const sortMenuRef = useRef<HTMLDivElement>(null)
+  const [sortOpen, setSortOpen] = useState(false)
 
   const keyword = searchParams.get('keyword') ?? ''
   const location = searchParams.get('location') ?? ''
@@ -266,6 +267,36 @@ export default function JobsPage() {
   }, [detailRetryCount, isDesktop, selectedJobId])
 
   useEffect(() => {
+    if (!sortOpen) {
+      return
+    }
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        sortMenuRef.current &&
+        event.target instanceof Node &&
+        !sortMenuRef.current.contains(event.target)
+      ) {
+        setSortOpen(false)
+      }
+    }
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSortOpen(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside)
+    document.addEventListener('keydown', handleEscape)
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [sortOpen])
+
+  useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [currentPage])
 
@@ -314,27 +345,27 @@ export default function JobsPage() {
   const desktopDetailPane = isDesktop ? (
     <aside
       aria-label="Selected job details"
-      className="sticky top-20 h-[calc(100vh-5rem)] min-h-0 overflow-y-auto rounded-card border border-border bg-surface p-4"
+      className="custom-scrollbar sticky top-22 h-fit max-h-[calc(100vh-6.5rem)] min-h-0 overflow-y-auto rounded-[24px] border border-border bg-surface p-6 shadow-soft"
     >
       {selectedJobId && (
-        <div className="mb-4 flex justify-end">
+        <div className="mb-3 flex justify-end">
           <Link
             to={`/jobs/${selectedJobId}`}
-            className="inline-flex items-center gap-2 text-xs font-semibold text-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
           >
             Open full page
-            <ExternalLink aria-hidden="true" size={14} />
+            <ExternalLink aria-hidden="true" size={13} />
           </Link>
         </div>
       )}
 
       {isSearchLoading ? (
-        <div className="max-w-3xl space-y-4 lg:max-w-none">
+        <div className="space-y-4">
           <SkeletonCard />
           <SkeletonCard />
         </div>
       ) : errorMessage ? (
-        <div className="max-w-3xl space-y-4 lg:max-w-none">
+        <div className="space-y-4">
           <ErrorMessage
             title="Could not load jobs"
             message={errorMessage}
@@ -356,11 +387,14 @@ export default function JobsPage() {
         detailPaneState.status === 'ready' &&
         detailPaneState.jobId === selectedJobId ? (
           <JobDetailView
+            variant="preview"
             job={detailPaneState.job}
             actionSlot={
               <JobApplyAction
                 key={detailPaneState.job.id}
                 job={detailPaneState.job}
+                tone="light"
+                layout="stacked"
                 saved={isCandidate ? savedIds.has(detailPaneState.job.id) : undefined}
                 saving={isCandidate ? pendingIds.has(detailPaneState.job.id) : undefined}
                 onToggleSave={
@@ -389,7 +423,6 @@ export default function JobsPage() {
           <div className="space-y-4">
             <SkeletonCard />
             <SkeletonCard />
-            <SkeletonCard />
           </div>
         )
       ) : (
@@ -403,68 +436,141 @@ export default function JobsPage() {
   ) : null
 
   return (
-    <PageContainer className="py-10 sm:py-14">
-      <div className="mx-auto max-w-[1120px]">
-        <div className="mb-8">
-          <p className="text-sm font-bold uppercase tracking-[0.1em] text-accent-text">
-            Explore opportunities
-          </p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-text sm:text-4xl">
-            Find your next job
-          </h1>
-        </div>
-
+    <PageContainer className="py-8 sm:py-10">
+      <div className="space-y-5">
         <JobSearchBar
           initialValues={{ query: keyword, location }}
+          submitLabel="Search"
           onSearch={handleSearch}
         />
 
-        <div className="mt-6 grid gap-4 md:grid-cols-2">
-          <Select
-            id="job-type-filter"
-            label="Job type"
-            placeholder="All job types"
-            options={jobTypeOptions}
-            value={selectedJobType ?? ''}
-            onChange={(event) =>
-              updateSearchParams({ jobType: event.target.value })
-            }
-          />
-          <Select
-            id="job-sort"
-            label="Sort by"
-            placeholder="Choose sort order"
-            options={sortOptions}
-            value={selectedSort}
-            onChange={(event) =>
-              updateSearchParams({ sort: event.target.value })
-            }
-          />
+        {/* Pill filter chips + Sort pill */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => updateSearchParams({ jobType: '' })}
+              className={`h-9 cursor-pointer rounded-pill border px-4 text-xs font-bold transition-colors ${
+                !selectedJobType
+                  ? 'border-ink bg-ink text-page dark:border-accent dark:bg-accent dark:text-accent-fg'
+                  : 'border-border bg-surface text-text hover:border-text/40'
+              }`}
+            >
+              All types
+            </button>
+            {jobTypeOptions.map(({ value, label }) => {
+              const active = selectedJobType === value
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() =>
+                    updateSearchParams({ jobType: active ? '' : value })
+                  }
+                  className={`h-9 cursor-pointer rounded-pill border px-4 text-xs font-bold transition-colors ${
+                    active
+                      ? 'border-ink bg-ink text-page dark:border-accent dark:bg-accent dark:text-accent-fg'
+                      : 'border-border bg-surface text-text hover:border-text/40'
+                  }`}
+                >
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+
+          <div ref={sortMenuRef} className="relative flex items-center gap-2">
+            <span className="text-xs font-semibold text-muted">Sort</span>
+            <button
+              type="button"
+              id="job-sort"
+              aria-haspopup="listbox"
+              aria-expanded={sortOpen}
+              onClick={() => setSortOpen((open) => !open)}
+              className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-pill border border-border bg-surface px-4 text-xs font-bold text-text transition-colors hover:border-text/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <span>
+                {sortOptions.find((option) => option.value === selectedSort)?.label ??
+                  'Newest'}
+              </span>
+              <ChevronDown
+                aria-hidden="true"
+                size={14}
+                className={`text-muted transition-transform duration-150 ${
+                  sortOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {sortOpen && (
+              <ul
+                role="listbox"
+                aria-labelledby="job-sort"
+                className="absolute right-0 top-11 z-30 w-52 overflow-hidden rounded-[18px] border border-border bg-surface p-1.5 shadow-float"
+              >
+                {sortOptions.map((option) => {
+                  const isSelected = option.value === selectedSort
+                  return (
+                    <li key={option.value} role="option" aria-selected={isSelected}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updateSearchParams({ sort: option.value })
+                          setSortOpen(false)
+                        }}
+                        className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-[12px] px-3 py-2 text-left text-xs font-semibold transition-colors ${
+                          isSelected
+                            ? 'bg-accent text-accent-fg'
+                            : 'text-text hover:bg-surface-muted'
+                        }`}
+                      >
+                        <span>{option.label}</span>
+                        {isSelected && <Check aria-hidden="true" size={14} />}
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
         </div>
 
-        <div className="mt-6">
-          <FilterChips
-            filters={appliedFilters}
-            onRemove={removeFilter}
-            onClearAll={clearFilters}
-          />
-        </div>
+        <FilterChips
+          filters={appliedFilters}
+          onRemove={removeFilter}
+          onClearAll={clearFilters}
+        />
 
-        <section className="mt-10" aria-labelledby="job-results-heading">
-          <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
-            <h2
+        <section className="pt-2" aria-labelledby="job-results-heading">
+          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+            <h1
               id="job-results-heading"
-              className="text-xl font-bold tracking-tight text-text"
+              className="text-lg font-extrabold tracking-tight text-text sm:text-xl"
             >
               {isSearchLoading
                 ? 'Searching jobs…'
-                : `${currentResult?.page.totalElements ?? 0} jobs found`}
-            </h2>
+                : `${(currentResult?.page.totalElements ?? 0).toLocaleString('en-IN')} ${
+                    currentResult?.page.totalElements === 1 ? 'job' : 'jobs'
+                  }`}
+              {!isSearchLoading && (keyword || location) && (
+                <span className="ml-1.5 text-sm font-medium text-muted">
+                  {keyword ? `for ${keyword}` : ''}
+                  {location ? ` in ${location}` : ''}
+                </span>
+              )}
+            </h1>
+            {!isSearchLoading &&
+              currentResult &&
+              currentResult.page.totalPages > 0 && (
+                <p className="text-xs font-semibold text-muted">
+                  Page {currentPage} of {currentResult.page.totalPages}
+                </p>
+              )}
           </div>
 
           {isSearchLoading ? (
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-              <div className="space-y-4">
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,2.4fr)]">
+              <div className="space-y-3.5">
                 {Array.from({ length: 5 }, (_, index) => (
                   <SkeletonCard key={index} />
                 ))}
@@ -472,7 +578,7 @@ export default function JobsPage() {
               {desktopDetailPane}
             </div>
           ) : errorMessage ? (
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,2.4fr)]">
               <div className="space-y-4">
                 <ErrorMessage
                   message={errorMessage}
@@ -488,8 +594,8 @@ export default function JobsPage() {
               {desktopDetailPane}
             </div>
           ) : currentResult?.page.content.length === 0 ? (
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-              <div className="max-w-3xl lg:max-w-none">
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,2.4fr)]">
+              <div>
                 <EmptyState
                   icon={<SearchX aria-hidden="true" size={20} />}
                   title="No jobs found"
@@ -508,22 +614,29 @@ export default function JobsPage() {
               {desktopDetailPane}
             </div>
           ) : currentResult ? (
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-              <div className="min-w-0 max-w-3xl space-y-4 lg:max-w-none">
-                {currentResult.page.content.map((job) => (
-                  <JobCard
-                    key={job.id}
-                    job={job}
-                    selected={isDesktop && selectedJobId === job.id}
-                    onClick={() => selectJob(job.id)}
-                    saved={isCandidate ? savedIds.has(job.id) : undefined}
-                    saving={isCandidate ? pendingIds.has(job.id) : undefined}
-                    onToggleSave={
-                      isCandidate ? () => void toggleSave(job.id) : undefined
-                    }
-                  />
-                ))}
-                {currentResult.page.totalPages > 1 && (
+            <>
+              <div className="grid gap-5 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,2.4fr)]">
+                <div className="min-w-0 space-y-3.5">
+                  {currentResult.page.content.map((job) => (
+                    <JobCard
+                      key={job.id}
+                      job={job}
+                      compact
+                      selected={isDesktop && selectedJobId === job.id}
+                      onClick={() => selectJob(job.id)}
+                      saved={isCandidate ? savedIds.has(job.id) : undefined}
+                      saving={isCandidate ? pendingIds.has(job.id) : undefined}
+                      onToggleSave={
+                        isCandidate ? () => void toggleSave(job.id) : undefined
+                      }
+                    />
+                  ))}
+                </div>
+                {desktopDetailPane}
+              </div>
+
+              {currentResult.page.totalPages > 1 && (
+                <div className="mt-8">
                   <Pagination
                     page={currentPage}
                     totalPages={currentResult.page.totalPages}
@@ -531,10 +644,9 @@ export default function JobsPage() {
                       updateSearchParams({ page: String(nextPage) }, false)
                     }
                   />
-                )}
-              </div>
-              {desktopDetailPane}
-            </div>
+                </div>
+              )}
+            </>
           ) : null}
         </section>
       </div>

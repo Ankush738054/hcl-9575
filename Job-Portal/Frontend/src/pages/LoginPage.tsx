@@ -141,15 +141,12 @@ export default function LoginPage() {
 
   return (
     <AuthShell>
-      <div className="rounded-card border border-border bg-surface p-8 shadow-soft sm:p-10">
-        <p className="text-sm font-bold uppercase tracking-[0.1em] text-accent-text">
-          Welcome back
-        </p>
-        <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-text">
-          Log in to your account
+      <div className="py-2 sm:p-4">
+        <h2 className="text-3xl font-extrabold tracking-tight text-text sm:text-4xl">
+          Log in to RozgarHub
         </h2>
-        <p className="mt-3 text-sm leading-6 text-muted">
-          Continue your job search or hiring journey.
+        <p className="mt-2 text-sm text-muted">
+          Pick up right where you left off.
         </p>
 
         {formError && (
@@ -160,7 +157,7 @@ export default function LoginPage() {
                 <Link
                   to="/verify-email"
                   state={{ email: email.trim() }}
-                  className="font-semibold text-accent-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+                  className="font-bold text-text underline decoration-accent decoration-2 underline-offset-4 hover:text-accent-text"
                 >
                   Verify your email
                 </Link>
@@ -219,13 +216,13 @@ export default function LoginPage() {
               type="button"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
               aria-pressed={showPassword}
-              className="absolute right-3 top-9 inline-grid size-10 place-items-center rounded-control text-muted hover:bg-page hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
+              className="absolute right-2 top-8.5 inline-grid size-9 cursor-pointer place-items-center rounded-pill text-muted hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
               onClick={() => setShowPassword((visible) => !visible)}
             >
               {showPassword ? (
-                <EyeOff aria-hidden="true" size={18} />
+                <EyeOff aria-hidden="true" size={17} />
               ) : (
-                <Eye aria-hidden="true" size={18} />
+                <Eye aria-hidden="true" size={17} />
               )}
             </button>
           </div>
@@ -233,24 +230,24 @@ export default function LoginPage() {
           <div className="flex justify-end">
             <Link
               to="/forgot-password"
-              className="text-sm font-medium text-accent-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+              className="text-xs font-bold text-text underline decoration-accent decoration-2 underline-offset-4 hover:text-accent-text"
             >
               Forgot password?
             </Link>
           </div>
 
-          <Button type="submit" className="w-full" loading={isSubmitting}>
-            Login
+          <Button type="submit" size="lg" className="w-full" loading={isSubmitting}>
+            Log in →
           </Button>
         </form>
 
         <p className="mt-8 text-center text-sm text-muted">
-          Don&apos;t have an account?{' '}
+          No account?{' '}
           <Link
             to="/register"
-            className="font-semibold text-accent-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+            className="font-bold text-text underline decoration-accent decoration-2 underline-offset-4 hover:text-accent-text"
           >
-            Register
+            Register for free
           </Link>
         </p>
       </div>

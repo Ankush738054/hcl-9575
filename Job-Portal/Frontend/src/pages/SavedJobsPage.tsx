@@ -109,61 +109,58 @@ export default function SavedJobsPage() {
   }
 
   return (
-    <PageContainer className="py-10 sm:py-14">
-      <div className="mx-auto max-w-[1120px]">
-        <div className="mb-8">
-          <p className="text-sm font-bold uppercase tracking-[0.1em] text-accent-text">
-            Candidate workspace
-          </p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-text sm:text-4xl">
-            Saved jobs
-          </h1>
-          <p className="mt-2 text-sm text-muted">
-            Keep track of roles you want to revisit or apply to later.
-          </p>
-        </div>
+    <PageContainer className="py-10 sm:py-12">
+      <div className="mb-7">
+        <h1 className="text-3xl font-extrabold tracking-tight text-text sm:text-4xl">
+          Saved jobs
+        </h1>
+        <p className="mt-1.5 text-sm font-medium text-muted">
+          Keep track of roles you want to revisit or apply to later.
+        </p>
+      </div>
 
-        {isLoading && !pageData ? (
-          <div className="max-w-3xl space-y-4">
-            {Array.from({ length: 4 }, (_, index) => (
-              <SkeletonCard key={index} />
-            ))}
-          </div>
-        ) : errorMessage ? (
-          <div className="max-w-2xl space-y-4">
-            <ErrorMessage
-              title="Could not load saved jobs"
-              message={errorMessage}
-            />
-            <Button
-              type="button"
-              onClick={() => setReloadCount((count) => count + 1)}
-            >
-              Retry
-            </Button>
-          </div>
-        ) : !pageData || pageData.content.length === 0 ? (
-          <div className="max-w-2xl">
-            <EmptyState
-              icon={<Bookmark aria-hidden="true" size={20} />}
-              title="No saved jobs yet"
-              text="Bookmark open jobs while browsing to find them here anytime."
-              action={
-                <Link
-                  to="/jobs"
-                  className="inline-flex h-10 items-center justify-center rounded-control border border-accent bg-accent px-4 text-sm font-medium text-accent-fg transition-colors duration-150 hover:border-accent-hover hover:bg-accent-hover"
-                >
-                  Browse jobs
-                </Link>
-              }
-            />
-          </div>
-        ) : (
-          <div className="max-w-3xl space-y-4">
-            <p className="text-sm font-medium text-muted">
-              {pageData.totalElements}{' '}
-              {pageData.totalElements === 1 ? 'saved job' : 'saved jobs'}
-            </p>
+      {isLoading && !pageData ? (
+        <div className="grid gap-4 md:grid-cols-2">
+          {Array.from({ length: 4 }, (_, index) => (
+            <SkeletonCard key={index} />
+          ))}
+        </div>
+      ) : errorMessage ? (
+        <div className="max-w-2xl space-y-4">
+          <ErrorMessage
+            title="Could not load saved jobs"
+            message={errorMessage}
+          />
+          <Button
+            type="button"
+            onClick={() => setReloadCount((count) => count + 1)}
+          >
+            Retry
+          </Button>
+        </div>
+      ) : !pageData || pageData.content.length === 0 ? (
+        <div className="max-w-2xl">
+          <EmptyState
+            icon={<Bookmark aria-hidden="true" size={20} />}
+            title="No saved jobs yet"
+            text="Bookmark open jobs while browsing to find them here anytime."
+            action={
+              <Link
+                to="/jobs"
+                className="inline-flex h-11 items-center justify-center rounded-pill bg-ink px-6 text-sm font-semibold text-page transition-opacity hover:opacity-90 dark:bg-accent dark:text-accent-fg"
+              >
+                Browse jobs
+              </Link>
+            }
+          />
+        </div>
+      ) : (
+        <div className="space-y-5">
+          <p className="text-xs font-bold uppercase tracking-[0.1em] text-muted">
+            {pageData.totalElements}{' '}
+            {pageData.totalElements === 1 ? 'saved job' : 'saved jobs'}
+          </p>
+          <div className="grid gap-4 md:grid-cols-2">
             {pageData.content.map((item) => (
               <div key={item.job.id} className="space-y-1.5">
                 <JobCard
@@ -172,21 +169,21 @@ export default function SavedJobsPage() {
                   saving={pendingIds.has(item.job.id)}
                   onToggleSave={() => void handleUnsave(item.job.id)}
                 />
-                <p className="px-1 text-xs text-muted">
+                <p className="px-2 text-[11px] font-medium text-muted">
                   {formatSavedDate(item.savedAt)}
                 </p>
               </div>
             ))}
-            {pageData.totalPages > 1 && (
-              <Pagination
-                page={currentPage}
-                totalPages={pageData.totalPages}
-                onChange={(nextPage) => setCurrentPage(nextPage)}
-              />
-            )}
           </div>
-        )}
-      </div>
+          {pageData.totalPages > 1 && (
+            <Pagination
+              page={currentPage}
+              totalPages={pageData.totalPages}
+              onChange={(nextPage) => setCurrentPage(nextPage)}
+            />
+          )}
+        </div>
+      )}
     </PageContainer>
   )
 }

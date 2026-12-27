@@ -1,4 +1,4 @@
-// Provides the shared navigation and footer around every routed page.
+// Provides the shared navigation and sticky footer around every routed page.
 import { Suspense } from 'react'
 import { Outlet } from 'react-router-dom'
 import { Footer } from '../components/layout/Footer'
@@ -9,9 +9,9 @@ import { ToastProvider } from '../components/ui/Toast'
 export function AppLayout() {
   return (
     <ToastProvider>
-      <div className="min-h-screen">
+      <div className="flex min-h-screen flex-col bg-page text-text">
         <Navbar />
-        <main>
+        <main className="flex-1">
           <Suspense
             fallback={
               <div className="grid min-h-[55vh] place-items-center">

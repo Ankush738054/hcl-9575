@@ -189,16 +189,17 @@ export default function RegisterPage() {
   ]
 
   return (
-    <AuthShell>
-      <div className="rounded-card border border-border bg-surface p-8 shadow-soft sm:p-10">
-        <p className="text-sm font-bold uppercase tracking-[0.1em] text-accent-text">
-          Get started
-        </p>
-        <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-text">
-          Create your account
+    <AuthShell
+      badge="Create account"
+      heading="Start your next chapter today."
+      subheading="Join RozgarHub as a candidate looking for your next role or a recruiter hiring great talent."
+    >
+      <div className="py-2 sm:p-4">
+        <h2 className="text-3xl font-extrabold tracking-tight text-text sm:text-4xl">
+          Join RozgarHub
         </h2>
-        <p className="mt-3 text-sm leading-6 text-muted">
-          Choose how you want to use Hire / Connect.
+        <p className="mt-2 text-sm text-muted">
+          Choose how you want to get started.
         </p>
 
         {formError && (
@@ -216,28 +217,28 @@ export default function RegisterPage() {
               <button
                 type="button"
                 aria-pressed={accountRole === 'CANDIDATE'}
-                className={`flex min-h-24 flex-col items-start justify-center gap-2 rounded-control border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                className={`flex min-h-24 cursor-pointer flex-col items-start justify-center gap-2 rounded-[16px] border p-4 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   accountRole === 'CANDIDATE'
-                    ? 'border-accent bg-accent-soft text-accent-text'
-                    : 'border-border bg-surface text-text hover:bg-page'
+                    ? 'border-accent bg-accent text-accent-fg shadow-soft'
+                    : 'border-border bg-surface text-text hover:border-text/35'
                 }`}
                 onClick={() => setAccountRole('CANDIDATE')}
               >
                 <UserRound aria-hidden="true" size={20} />
-                <span className="text-sm font-semibold">I&apos;m looking for a job</span>
+                <span className="text-sm font-bold">I&apos;m looking for a job</span>
               </button>
               <button
                 type="button"
                 aria-pressed={accountRole === 'RECRUITER'}
-                className={`flex min-h-24 flex-col items-start justify-center gap-2 rounded-control border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                className={`flex min-h-24 cursor-pointer flex-col items-start justify-center gap-2 rounded-[16px] border p-4 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   accountRole === 'RECRUITER'
-                    ? 'border-accent bg-accent-soft text-accent-text'
-                    : 'border-border bg-surface text-text hover:bg-page'
+                    ? 'border-lavender-ink/30 bg-lavender text-lavender-ink shadow-soft'
+                    : 'border-border bg-surface text-text hover:border-text/35'
                 }`}
                 onClick={() => setAccountRole('RECRUITER')}
               >
                 <BriefcaseBusiness aria-hidden="true" size={20} />
-                <span className="text-sm font-semibold">I&apos;m hiring</span>
+                <span className="text-sm font-bold">I&apos;m hiring</span>
               </button>
             </div>
           </fieldset>
@@ -397,8 +398,8 @@ export default function RegisterPage() {
             </button>
           </div>
 
-          <Button type="submit" className="w-full" loading={isSubmitting}>
-            Create account
+          <Button type="submit" size="lg" className="w-full" loading={isSubmitting}>
+            Create account →
           </Button>
         </form>
 
@@ -406,9 +407,9 @@ export default function RegisterPage() {
           Already have an account?{' '}
           <Link
             to="/login"
-            className="font-semibold text-accent-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+            className="font-bold text-text underline decoration-accent decoration-2 underline-offset-4 hover:text-accent-text"
           >
-            Login
+            Log in
           </Link>
         </p>
       </div>

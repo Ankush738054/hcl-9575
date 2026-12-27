@@ -1,6 +1,6 @@
 // Loads and edits the authenticated candidate's profile fields, photo, cover image, and resumes.
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { Trash2, Upload } from 'lucide-react'
+import { ArrowDown, CheckCircle2, Code2, Globe, Link2, Trash2, Upload } from 'lucide-react'
 import { getMyProfile, saveMyProfile } from '../api/candidateProfile'
 import { toApiError } from '../api/client'
 import { deleteImage, uploadImage, validateImageFile } from '../api/images'
@@ -308,6 +308,7 @@ export default function CandidateProfilePage() {
       if (kind === 'photo') {
         setHasPhoto(true)
         setPhotoVersion((v) => v + 1)
+        window.dispatchEvent(new Event('candidate:photo-changed'))
         showToast('Photo updated', 'success')
       } else {
         setHasCover(true)
@@ -338,6 +339,7 @@ export default function CandidateProfilePage() {
       if (kind === 'photo') {
         setHasPhoto(false)
         setPhotoVersion((v) => v + 1)
+        window.dispatchEvent(new Event('candidate:photo-changed'))
         showToast('Photo removed', 'success')
       } else {
         setHasCover(false)
@@ -408,20 +410,54 @@ export default function CandidateProfilePage() {
   const fullName = user?.fullName ?? 'Candidate'
   const email = user?.email ?? ''
 
+  const completionItems = [
+    { label: 'Headline', done: Boolean(form.headline.trim()) },
+    { label: 'Location', done: Boolean(form.location.trim()) },
+    { label: 'Phone number', done: Boolean(form.phone.trim()) },
+    { label: 'Skills', done: form.skills.length > 0 },
+    { label: 'About summary', done: Boolean(form.about.trim()) },
+    { label: 'Education', done: Boolean(form.education.trim()) },
+    {
+      label: 'Social / portfolio link',
+      done: Boolean(
+        form.linkedinUrl.trim() ||
+          form.githubUrl.trim() ||
+          form.portfolioUrl.trim(),
+      ),
+    },
+    { label: 'Profile photo', done: hasPhoto },
+  ]
+  const completedCount = completionItems.filter((item) => item.done).length
+  const completionPercent = Math.round(
+    (completedCount / completionItems.length) * 100,
+  )
+
   return (
-    <PageContainer className="py-10 sm:py-14">
-      <div className="mx-auto max-w-4xl">
-        <div>
-          <p className="text-sm font-bold uppercase tracking-[0.1em] text-accent-text">
-            Candidate dashboard
-          </p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-text sm:text-4xl">
-            My profile
-          </h1>
+    <PageContainer className="py-10 sm:py-12">
+      <div className="mx-auto max-w-5xl space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
+              Candidate workspace
+            </p>
+            <h1 className="mt-1.5 text-3xl font-extrabold tracking-tight text-text sm:text-4xl">
+              My profile
+            </h1>
+            <p className="mt-1.5 text-sm font-medium text-muted">
+              Keep your details up to date so recruiters get the full picture.
+            </p>
+          </div>
+          <a
+            href="#my-resumes"
+            className="inline-flex h-10 items-center gap-1.5 rounded-pill border border-border bg-surface px-4 text-xs font-bold text-text transition-colors hover:border-text/35"
+          >
+            <ArrowDown aria-hidden="true" size={14} />
+            Jump to resumes
+          </a>
         </div>
 
-        <Card className="mt-8 overflow-hidden p-0">
-          <div className="relative h-36 bg-accent-soft sm:h-44">
+        <Card className="overflow-hidden p-0">
+          <div className="dark-bento-glow relative h-36 sm:h-44">
             {coverObjectUrl && (
               <img
                 src={coverObjectUrl}
@@ -464,31 +500,35 @@ export default function CandidateProfilePage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 p-6">
-            <div className="flex items-center gap-4">
-              {photoObjectUrl ? (
-                <img
-                  src={photoObjectUrl}
-                  alt={`${fullName} photo`}
-                  className="size-16 shrink-0 rounded-pill border border-border object-cover"
-                />
-              ) : (
-                <span
-                  aria-label={`${fullName} initials`}
-                  className="inline-grid size-16 shrink-0 place-items-center rounded-pill border border-border bg-accent-soft text-lg font-bold text-accent-text"
-                  role="img"
-                >
-                  {getInitials(fullName)}
-                </span>
-              )}
-              <div className="min-w-0">
-                <h2 className="truncate text-lg font-bold text-text">
+          <div className="flex flex-wrap items-end justify-between gap-4 px-6 pb-6">
+            <div className="flex flex-wrap items-end gap-4">
+              <div className="relative z-10 -mt-10 rounded-pill border-4 border-surface bg-surface shadow-soft">
+                {photoObjectUrl ? (
+                  <img
+                    src={photoObjectUrl}
+                    alt={`${fullName} photo`}
+                    className="size-20 shrink-0 rounded-pill object-cover sm:size-22"
+                  />
+                ) : (
+                  <span
+                    aria-label={`${fullName} initials`}
+                    className="inline-grid size-20 shrink-0 place-items-center rounded-pill bg-lavender text-xl font-extrabold text-lavender-ink sm:size-22"
+                    role="img"
+                  >
+                    {getInitials(fullName)}
+                  </span>
+                )}
+              </div>
+              <div className="min-w-0 pb-1">
+                <h2 className="truncate text-xl font-extrabold tracking-tight text-text">
                   {fullName}
                 </h2>
-                <p className="mt-1 truncate text-sm text-muted">{email}</p>
+                <p className="mt-0.5 truncate text-sm text-muted">
+                  {form.headline.trim() || email}
+                </p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 pb-1">
               <input
                 ref={photoInputRef}
                 type="file"
@@ -530,12 +570,12 @@ export default function CandidateProfilePage() {
         </Card>
 
         {isLoading ? (
-          <div className="mt-8 space-y-4">
+          <div className="space-y-4">
             <SkeletonCard />
             <SkeletonCard />
           </div>
         ) : loadError ? (
-          <div className="mt-8 max-w-2xl space-y-4">
+          <div className="max-w-2xl space-y-4">
             <ErrorMessage title="Could not load profile" message={loadError} />
             <Button
               type="button"
@@ -545,43 +585,24 @@ export default function CandidateProfilePage() {
             </Button>
           </div>
         ) : (
-          <form className="mt-8 space-y-6" noValidate onSubmit={handleSave}>
-            {formError && (
-              <ErrorMessage title="Could not save profile" message={formError} />
-            )}
+          <form
+            className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start"
+            noValidate
+            onSubmit={handleSave}
+          >
+            <div className="min-w-0 space-y-5">
+              {formError && (
+                <ErrorMessage title="Could not save profile" message={formError} />
+              )}
 
-            <Card className="space-y-6">
-              <h2 className="text-lg font-bold text-text">
-                Professional details
-              </h2>
-
-              <div className="grid gap-5 md:grid-cols-2">
-                <div>
-                  <Input
-                    id="candidate-phone"
-                    label="Phone"
-                    type="tel"
-                    inputMode="numeric"
-                    autoComplete="tel"
-                    maxLength={10}
-                    pattern="[0-9]{10}"
-                    placeholder="10-digit phone number"
-                    value={form.phone}
-                    error={fieldErrors.phone}
-                    onChange={(event) => {
-                      setForm((current) => ({
-                        ...current,
-                        phone: event.target.value,
-                      }))
-                      setFieldErrors((current) => ({
-                        ...current,
-                        phone: undefined,
-                      }))
-                      setFormError('')
-                    }}
-                  />
-                  <p className="mt-2 text-xs text-muted">
-                    Enter exactly 10 digits.
+              {/* Section 1: Basic Info */}
+              <Card className="space-y-5">
+                <div className="border-b border-border/70 pb-4">
+                  <h2 className="text-lg font-extrabold tracking-tight text-text">
+                    Basic information
+                  </h2>
+                  <p className="mt-0.5 text-xs text-muted">
+                    Your headline, contact info, and total experience.
                   </p>
                 </div>
 
@@ -590,7 +611,7 @@ export default function CandidateProfilePage() {
                     id="candidate-headline"
                     label="Headline"
                     maxLength={MAX_HEADLINE_LENGTH}
-                    placeholder="A short professional headline"
+                    placeholder="e.g. Full-stack Developer | React & Spring Boot"
                     value={form.headline}
                     error={fieldErrors.headline}
                     onChange={(event) => {
@@ -605,34 +626,65 @@ export default function CandidateProfilePage() {
                       setFormError('')
                     }}
                   />
-                  <p className="mt-2 text-right text-xs text-muted">
+                  <p className="mt-1.5 text-right text-[11px] font-medium text-muted">
                     {form.headline.length}/{MAX_HEADLINE_LENGTH}
                   </p>
                 </div>
 
-                <div>
-                  <Input
-                    id="candidate-location"
-                    label="Location"
-                    maxLength={MAX_LOCATION_LENGTH}
-                    placeholder="City, country"
-                    value={form.location}
-                    error={fieldErrors.location}
-                    onChange={(event) => {
-                      setForm((current) => ({
-                        ...current,
-                        location: event.target.value,
-                      }))
-                      setFieldErrors((current) => ({
-                        ...current,
-                        location: undefined,
-                      }))
-                      setFormError('')
-                    }}
-                  />
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <div>
+                    <Input
+                      id="candidate-location"
+                      label="Location"
+                      maxLength={MAX_LOCATION_LENGTH}
+                      placeholder="e.g. Bengaluru, India"
+                      value={form.location}
+                      error={fieldErrors.location}
+                      onChange={(event) => {
+                        setForm((current) => ({
+                          ...current,
+                          location: event.target.value,
+                        }))
+                        setFieldErrors((current) => ({
+                          ...current,
+                          location: undefined,
+                        }))
+                        setFormError('')
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <Input
+                      id="candidate-phone"
+                      label="Phone"
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel"
+                      maxLength={10}
+                      pattern="[0-9]{10}"
+                      placeholder="10-digit mobile number"
+                      value={form.phone}
+                      error={fieldErrors.phone}
+                      onChange={(event) => {
+                        setForm((current) => ({
+                          ...current,
+                          phone: event.target.value,
+                        }))
+                        setFieldErrors((current) => ({
+                          ...current,
+                          phone: undefined,
+                        }))
+                        setFormError('')
+                      }}
+                    />
+                    <p className="mt-1.5 text-[11px] font-medium text-muted">
+                      Enter exactly 10 digits.
+                    </p>
+                  </div>
                 </div>
 
-                <div>
+                <div className="sm:max-w-xs">
                   <Input
                     id="candidate-experience"
                     label="Experience (years)"
@@ -656,153 +708,234 @@ export default function CandidateProfilePage() {
                       setFormError('')
                     }}
                   />
-                  <p className="mt-2 text-xs text-muted">
+                  <p className="mt-1.5 text-[11px] font-medium text-muted">
                     Whole number from 0 to 60.
                   </p>
                 </div>
+              </Card>
 
-                <div className="md:col-span-2">
-                  <SkillsInput
-                    id="candidate-skills"
-                    value={form.skills}
-                    error={fieldErrors.skills}
-                    placeholder="Type a skill, then Enter"
-                    maxLength={MAX_SKILLS_LENGTH}
-                    onChange={(skills) => {
-                      setForm((current) => ({ ...current, skills }))
+              {/* Section 2: Skills, About & Education */}
+              <Card className="space-y-5">
+                <div className="border-b border-border/70 pb-4">
+                  <h2 className="text-lg font-extrabold tracking-tight text-text">
+                    Skills &amp; background
+                  </h2>
+                  <p className="mt-0.5 text-xs text-muted">
+                    Highlight your strengths, bio, and academic background.
+                  </p>
+                </div>
+
+                <SkillsInput
+                  id="candidate-skills"
+                  value={form.skills}
+                  error={fieldErrors.skills}
+                  placeholder="Type a skill, then press Enter"
+                  maxLength={MAX_SKILLS_LENGTH}
+                  onChange={(skills) => {
+                    setForm((current) => ({ ...current, skills }))
+                    setFieldErrors((current) => ({
+                      ...current,
+                      skills: undefined,
+                    }))
+                    setFormError('')
+                  }}
+                />
+
+                <div>
+                  <Textarea
+                    id="candidate-about"
+                    label="About"
+                    maxLength={MAX_ABOUT_LENGTH}
+                    placeholder="Write a short summary about what you build and the roles you are excited about"
+                    value={form.about}
+                    error={fieldErrors.about}
+                    onChange={(event) => {
+                      setForm((current) => ({
+                        ...current,
+                        about: event.target.value,
+                      }))
                       setFieldErrors((current) => ({
                         ...current,
-                        skills: undefined,
+                        about: undefined,
                       }))
                       setFormError('')
                     }}
                   />
+                  <p className="mt-1.5 text-right text-[11px] font-medium text-muted">
+                    {form.about.length}/{MAX_ABOUT_LENGTH}
+                  </p>
                 </div>
-              </div>
 
-              <div>
-                <Textarea
-                  id="candidate-about"
-                  label="About"
-                  maxLength={MAX_ABOUT_LENGTH}
-                  placeholder="Write a short summary about yourself"
-                  value={form.about}
-                  error={fieldErrors.about}
-                  onChange={(event) => {
-                    setForm((current) => ({
-                      ...current,
-                      about: event.target.value,
-                    }))
-                    setFieldErrors((current) => ({
-                      ...current,
-                      about: undefined,
-                    }))
-                    setFormError('')
-                  }}
-                />
-                <p className="mt-2 text-right text-xs text-muted">
-                  {form.about.length}/{MAX_ABOUT_LENGTH}
+                <div>
+                  <Textarea
+                    id="candidate-education"
+                    label="Education"
+                    maxLength={MAX_EDUCATION_LENGTH}
+                    placeholder="e.g. B.Tech in Computer Science, XYZ University (2022–2026)"
+                    value={form.education}
+                    error={fieldErrors.education}
+                    onChange={(event) => {
+                      setForm((current) => ({
+                        ...current,
+                        education: event.target.value,
+                      }))
+                      setFieldErrors((current) => ({
+                        ...current,
+                        education: undefined,
+                      }))
+                      setFormError('')
+                    }}
+                  />
+                  <p className="mt-1.5 text-right text-[11px] font-medium text-muted">
+                    {form.education.length}/{MAX_EDUCATION_LENGTH}
+                  </p>
+                </div>
+              </Card>
+
+              {/* Section 3: Links */}
+              <Card className="space-y-5">
+                <div className="border-b border-border/70 pb-4">
+                  <h2 className="text-lg font-extrabold tracking-tight text-text">
+                    Links &amp; portfolio
+                  </h2>
+                  <p className="mt-0.5 text-xs text-muted">
+                    Optional links starting with https://
+                  </p>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="flex items-start gap-3">
+                    <span className="mt-8 inline-grid size-10 shrink-0 place-items-center rounded-[12px] bg-accent-soft text-accent-text">
+                      <Link2 aria-hidden="true" size={17} />
+                    </span>
+                    <Input
+                      id="candidate-linkedin"
+                      label="LinkedIn URL"
+                      type="url"
+                      maxLength={MAX_URL_LENGTH}
+                      placeholder="https://linkedin.com/in/your-handle"
+                      value={form.linkedinUrl}
+                      error={fieldErrors.linkedinUrl}
+                      onChange={(event) => {
+                        setForm((current) => ({
+                          ...current,
+                          linkedinUrl: event.target.value,
+                        }))
+                        setFieldErrors((current) => ({
+                          ...current,
+                          linkedinUrl: undefined,
+                        }))
+                        setFormError('')
+                      }}
+                    />
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <span className="mt-8 inline-grid size-10 shrink-0 place-items-center rounded-[12px] bg-surface-muted text-text">
+                      <Code2 aria-hidden="true" size={17} />
+                    </span>
+                    <Input
+                      id="candidate-github"
+                      label="GitHub URL"
+                      type="url"
+                      maxLength={MAX_URL_LENGTH}
+                      placeholder="https://github.com/your-username"
+                      value={form.githubUrl}
+                      error={fieldErrors.githubUrl}
+                      onChange={(event) => {
+                        setForm((current) => ({
+                          ...current,
+                          githubUrl: event.target.value,
+                        }))
+                        setFieldErrors((current) => ({
+                          ...current,
+                          githubUrl: undefined,
+                        }))
+                        setFormError('')
+                      }}
+                    />
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <span className="mt-8 inline-grid size-10 shrink-0 place-items-center rounded-[12px] bg-lavender-soft text-lavender-text">
+                      <Globe aria-hidden="true" size={17} />
+                    </span>
+                    <Input
+                      id="candidate-portfolio"
+                      label="Portfolio URL"
+                      type="url"
+                      maxLength={MAX_URL_LENGTH}
+                      placeholder="https://your-site.com"
+                      value={form.portfolioUrl}
+                      error={fieldErrors.portfolioUrl}
+                      onChange={(event) => {
+                        setForm((current) => ({
+                          ...current,
+                          portfolioUrl: event.target.value,
+                        }))
+                        setFieldErrors((current) => ({
+                          ...current,
+                          portfolioUrl: undefined,
+                        }))
+                        setFormError('')
+                      }}
+                    />
+                  </div>
+                </div>
+              </Card>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface px-6 py-4">
+                <p className="text-xs font-medium text-muted">
+                  Remember to save after updating your details.
                 </p>
+                <Button type="submit" loading={isSaving}>
+                  Save profile
+                </Button>
               </div>
-
-              <div>
-                <Textarea
-                  id="candidate-education"
-                  label="Education"
-                  maxLength={MAX_EDUCATION_LENGTH}
-                  placeholder="Add your education details"
-                  value={form.education}
-                  error={fieldErrors.education}
-                  onChange={(event) => {
-                    setForm((current) => ({
-                      ...current,
-                      education: event.target.value,
-                    }))
-                    setFieldErrors((current) => ({
-                      ...current,
-                      education: undefined,
-                    }))
-                    setFormError('')
-                  }}
-                />
-                <p className="mt-2 text-right text-xs text-muted">
-                  {form.education.length}/{MAX_EDUCATION_LENGTH}
-                </p>
-              </div>
-
-              <div className="grid gap-5 md:grid-cols-3">
-                <Input
-                  id="candidate-linkedin"
-                  label="LinkedIn URL"
-                  type="url"
-                  maxLength={MAX_URL_LENGTH}
-                  placeholder="https://linkedin.com/in/..."
-                  value={form.linkedinUrl}
-                  error={fieldErrors.linkedinUrl}
-                  onChange={(event) => {
-                    setForm((current) => ({
-                      ...current,
-                      linkedinUrl: event.target.value,
-                    }))
-                    setFieldErrors((current) => ({
-                      ...current,
-                      linkedinUrl: undefined,
-                    }))
-                    setFormError('')
-                  }}
-                />
-                <Input
-                  id="candidate-github"
-                  label="GitHub URL"
-                  type="url"
-                  maxLength={MAX_URL_LENGTH}
-                  placeholder="https://github.com/..."
-                  value={form.githubUrl}
-                  error={fieldErrors.githubUrl}
-                  onChange={(event) => {
-                    setForm((current) => ({
-                      ...current,
-                      githubUrl: event.target.value,
-                    }))
-                    setFieldErrors((current) => ({
-                      ...current,
-                      githubUrl: undefined,
-                    }))
-                    setFormError('')
-                  }}
-                />
-                <Input
-                  id="candidate-portfolio"
-                  label="Portfolio URL"
-                  type="url"
-                  maxLength={MAX_URL_LENGTH}
-                  placeholder="https://your-site.com"
-                  value={form.portfolioUrl}
-                  error={fieldErrors.portfolioUrl}
-                  onChange={(event) => {
-                    setForm((current) => ({
-                      ...current,
-                      portfolioUrl: event.target.value,
-                    }))
-                    setFieldErrors((current) => ({
-                      ...current,
-                      portfolioUrl: undefined,
-                    }))
-                    setFormError('')
-                  }}
-                />
-              </div>
-            </Card>
-
-            <div className="flex justify-end">
-              <Button type="submit" loading={isSaving}>
-                Save profile
-              </Button>
             </div>
+
+            {/* Right sticky completion checklist */}
+            <aside className="space-y-4 lg:sticky lg:top-24">
+              <div className="dark-bento-glow rounded-card border border-ink-border p-6 text-ink-fg shadow-soft">
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-muted">
+                  Profile completion
+                </p>
+                <p className="mt-2 text-4xl font-extrabold leading-none tracking-tight">
+                  {completionPercent}%
+                </p>
+                <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-white/15">
+                  <div
+                    className="h-full rounded-full bg-accent-light transition-all duration-300"
+                    style={{ width: `${completionPercent}%` }}
+                  />
+                </div>
+                <ul className="mt-5 space-y-2">
+                  {completionItems.map((item) => (
+                    <li
+                      key={item.label}
+                      className={`flex items-center gap-2 text-xs font-medium ${
+                        item.done ? 'text-ink-fg' : 'text-ink-muted'
+                      }`}
+                    >
+                      <CheckCircle2
+                        aria-hidden="true"
+                        size={14}
+                        className={item.done ? 'text-accent-light' : 'opacity-35'}
+                      />
+                      <span className={item.done ? 'line-through opacity-75' : ''}>
+                        {item.label}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </aside>
           </form>
         )}
 
-        <MyResumesSection />
+        <div id="my-resumes" className="scroll-mt-24 pt-2">
+          <MyResumesSection />
+        </div>
       </div>
     </PageContainer>
   )

@@ -1,4 +1,4 @@
-// Toggles the application theme with an accessible Sun or Moon icon button.
+// Toggles the application theme with an accessible Sun or Moon pill icon button.
 import { Moon, Sun } from 'lucide-react'
 import { useTheme } from '../../context/ThemeContext'
 
@@ -13,10 +13,10 @@ export function ThemeToggle() {
       aria-label={label}
       aria-pressed={theme === 'dark'}
       title={label}
-      className="inline-grid size-12 shrink-0 place-items-center rounded-control border border-border bg-surface text-muted transition-[background-color,border-color,color] duration-150 hover:bg-page hover:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+      className="inline-grid size-10 shrink-0 cursor-pointer place-items-center rounded-pill border border-border bg-surface text-text transition-colors duration-150 hover:border-text/40 hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       onClick={toggleTheme}
     >
-      <Icon aria-hidden="true" size={20} />
+      <Icon aria-hidden="true" size={17} />
     </button>
   )
 }

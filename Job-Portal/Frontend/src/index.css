@@ -1,4 +1,4 @@
-/* Loads Plus Jakarta Sans and defines semantic light and dark theme tokens. */
+/* Loads Plus Jakarta Sans and defines RozgarHub light (warm cream + royal indigo) and dark (warm slate charcoal + luminous indigo) tokens. */
 @import "@fontsource-variable/plus-jakarta-sans";
 @import "tailwindcss";
 
@@ -6,91 +6,141 @@
 
 :root {
   color-scheme: light;
-  --page: #F8FAFC;
+  --page: #F4F1EA;
   --surface: #FFFFFF;
-  --border: #E2E8F0;
-  --text: #0F172A;
-  --muted: #64748B;
-  --accent: #E11D48;
-  --accent-hover: #BE123C;
-  --accent-soft: #FFF1F2;
-  --accent-text: #BE123C;
+  --surface-muted: #ECE8DF;
+  --border: #E2DDD2;
+  --text: #15141C;
+  --muted: #5C5B66;
+  --ink: #15141C;
+  --ink-surface: #181822;
+  --ink-fg: #F4F1EA;
+  --ink-muted: #A9A6B5;
+  --ink-border: #313044;
+  --accent: #4F46E5;
+  --accent-hover: #4338CA;
+  --accent-light: #818CF8;
+  --accent-soft: #EEF0FF;
+  --accent-text: #3F36C9;
   --accent-fg: #FFFFFF;
-  --danger: #991B1B;
-  --danger-soft: #FEF2F2;
+  --lavender: #C9B8FF;
+  --lavender-soft: #F0ECFF;
+  --lavender-ink: #1B1633;
+  --lavender-text: #4B36A8;
+  --pink: #FF87B7;
+  --pink-soft: #FFE7F1;
+  --pink-ink: #2A0F1D;
+  --pink-text: #9E265B;
+  --mint: #14B8A6;
+  --danger: #B42318;
+  --danger-soft: #FEE4E2;
   --on-danger: #FFFFFF;
-  --warning: #B45309;
-  --warning-soft: #FFFBEB;
-  --info: #1D4ED8;
-  --info-soft: #EFF6FF;
-  --success: #15803D;
-  --success-soft: #F0FDF4;
-  --overlay: rgb(15 23 42 / 0.4);
-  --dot: #94A3B8;
-  --soft-shadow: 0 1px 3px rgb(15 23 42 / 0.08);
-  --avatar-accent: var(--accent-soft);
-  --avatar-accent-text: var(--accent-text);
-  --avatar-slate: #F1F5F9;
-  --avatar-slate-text: #334155;
-  --avatar-stone: #F5F5F4;
-  --avatar-stone-text: #44403C;
-  --avatar-zinc: #F4F4F5;
-  --avatar-zinc-text: #3F3F46;
-  --avatar-neutral: #F5F5F5;
-  --avatar-neutral-text: #404040;
-  --avatar-gray: #F3F4F6;
-  --avatar-gray-text: #374151;
+  --warning: #9A5B00;
+  --warning-soft: #FEF3C7;
+  --info: #3730A3;
+  --info-soft: #EEF0FF;
+  --success: #0F766E;
+  --success-soft: #E0F5F2;
+  --overlay: rgb(21 20 28 / 0.48);
+  --dot: #CFCBC0;
+  --soft-shadow: 0 4px 20px rgb(21 20 28 / 0.05);
+  --float-shadow: 0 18px 42px rgb(21 20 28 / 0.12);
+  --avatar-accent: #4F46E5;
+  --avatar-accent-text: #FFFFFF;
+  --avatar-slate: #C9B8FF;
+  --avatar-slate-text: #1B1633;
+  --avatar-stone: #FF87B7;
+  --avatar-stone-text: #2A0F1D;
+  --avatar-zinc: #181822;
+  --avatar-zinc-text: #F4F1EA;
+  --avatar-neutral: #EEF0FF;
+  --avatar-neutral-text: #3730A3;
+  --avatar-gray: #E0F5F2;
+  --avatar-gray-text: #0F766E;
 }
 
 .dark {
   color-scheme: dark;
-  --page: #0A0A0A;
-  --surface: #141414;
-  --border: #262626;
-  --text: #EDEDED;
-  --muted: #A3A3A3;
-  --accent: #FB7185;
-  --accent-hover: #FDA4AF;
-  --accent-soft: #2A1016;
-  --accent-text: #FDA4AF;
-  --accent-fg: #0A0A0A;
-  --danger: #F87171;
-  --danger-soft: #2A1212;
-  --on-danger: #0A0A0A;
-  --warning: #FBBF24;
-  --warning-soft: #2A1F0A;
-  --info: #60A5FA;
-  --info-soft: #101A2B;
-  --success: #4ADE80;
-  --success-soft: #0C2418;
-  --overlay: rgb(0 0 0 / 0.72);
-  --dot: #737373;
-  --soft-shadow: none;
-  --avatar-accent: #222222;
-  --avatar-accent-text: #E5E5E5;
-  --avatar-slate: #262626;
-  --avatar-slate-text: #D4D4D4;
-  --avatar-stone: #292929;
-  --avatar-stone-text: #D6D6D6;
-  --avatar-zinc: #242424;
-  --avatar-zinc-text: #D4D4D4;
-  --avatar-neutral: #262626;
-  --avatar-neutral-text: #D4D4D4;
-  --avatar-gray: #1F1F1F;
-  --avatar-gray-text: #D1D1D1;
+  --page: #181820;
+  --surface: #23232E;
+  --surface-muted: #2D2D3B;
+  --border: #363647;
+  --text: #F4F1EA;
+  --muted: #B0ADBA;
+  --ink: #F4F1EA;
+  --ink-surface: #1E1D2B;
+  --ink-fg: #F4F1EA;
+  --ink-muted: #B3B0C2;
+  --ink-border: #3D3B54;
+  --accent: #6366F1;
+  --accent-hover: #818CF8;
+  --accent-light: #A5B4FC;
+  --accent-soft: #2A2949;
+  --accent-text: #A5B4FC;
+  --accent-fg: #FFFFFF;
+  --lavender: #C4B5FD;
+  --lavender-soft: #312B4A;
+  --lavender-ink: #1B1633;
+  --lavender-text: #D6CCFF;
+  --pink: #F9A8D4;
+  --pink-soft: #3D2433;
+  --pink-ink: #2A0F1D;
+  --pink-text: #FBCFE8;
+  --mint: #2DD4BF;
+  --danger: #FDA29B;
+  --danger-soft: #3E2223;
+  --on-danger: #181820;
+  --warning: #FCD34D;
+  --warning-soft: #3A301A;
+  --info: #A5B4FC;
+  --info-soft: #2A2949;
+  --success: #5EEAD4;
+  --success-soft: #1B3836;
+  --overlay: rgb(12 12 18 / 0.68);
+  --dot: #3B3A4D;
+  --soft-shadow: 0 6px 24px rgb(0 0 0 / 0.28);
+  --float-shadow: 0 20px 44px rgb(0 0 0 / 0.42);
+  --avatar-accent: #6366F1;
+  --avatar-accent-text: #FFFFFF;
+  --avatar-slate: #C4B5FD;
+  --avatar-slate-text: #1B1633;
+  --avatar-stone: #F9A8D4;
+  --avatar-stone-text: #2A0F1D;
+  --avatar-zinc: #353547;
+  --avatar-zinc-text: #F4F1EA;
+  --avatar-neutral: #312B4A;
+  --avatar-neutral-text: #DDD6FE;
+  --avatar-gray: #1B3836;
+  --avatar-gray-text: #99F6E4;
 }
 
 @theme inline {
   --color-page: var(--page);
   --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
   --color-border: var(--border);
   --color-text: var(--text);
   --color-muted: var(--muted);
+  --color-ink: var(--ink);
+  --color-ink-surface: var(--ink-surface);
+  --color-ink-fg: var(--ink-fg);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-border: var(--ink-border);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
+  --color-accent-light: var(--accent-light);
   --color-accent-soft: var(--accent-soft);
   --color-accent-text: var(--accent-text);
   --color-accent-fg: var(--accent-fg);
+  --color-lavender: var(--lavender);
+  --color-lavender-soft: var(--lavender-soft);
+  --color-lavender-ink: var(--lavender-ink);
+  --color-lavender-text: var(--lavender-text);
+  --color-pink: var(--pink);
+  --color-pink-soft: var(--pink-soft);
+  --color-pink-ink: var(--pink-ink);
+  --color-pink-text: var(--pink-text);
+  --color-mint: var(--mint);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-on-danger: var(--on-danger);
@@ -115,9 +165,87 @@
   --color-avatar-gray: var(--avatar-gray);
   --color-avatar-gray-text: var(--avatar-gray-text);
   --shadow-soft: var(--soft-shadow);
-  --radius-card: 12px;
-  --radius-control: 8px;
+  --shadow-float: var(--float-shadow);
+  --radius-card: 22px;
+  --radius-control: 12px;
   --radius-pill: 9999px;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: marquee 32s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
+}
+
+.font-devanagari {
+  font-family: "Noto Sans Devanagari", "Plus Jakarta Sans Variable", sans-serif;
+}
+
+.dark-bento-glow {
+  background-color: var(--ink-surface);
+  background-image: radial-gradient(
+    ellipse 60% 70% at 88% 12%,
+    rgb(99 102 241 / 0.28),
+    transparent 65%
+  );
+}
+
+.hero-marker {
+  position: relative;
+  display: inline-block;
+  z-index: 0;
+}
+
+.hero-marker::after {
+  content: "";
+  position: absolute;
+  left: -0.04em;
+  right: -0.04em;
+  bottom: 0.04em;
+  height: 0.3em;
+  border-radius: 6px;
+  background-color: rgb(79 70 229 / 0.22);
+  z-index: -1;
+}
+
+.dark .hero-marker::after {
+  background-color: rgb(129 140 248 / 0.32);
+}
+
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 14px 0;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: var(--border);
+  border-radius: 9999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: var(--muted);
 }
 
 @layer base {
@@ -131,7 +259,7 @@
     min-height: 100vh;
     background-color: var(--page);
     color: var(--text);
-    font-family: "Plus Jakarta Sans Variable", sans-serif;
+    font-family: "Plus Jakarta Sans Variable", "Noto Sans Devanagari", sans-serif;
     font-size: 16px;
     font-synthesis: none;
     font-weight: 400;
@@ -145,7 +273,8 @@
   h4,
   h5,
   h6 {
-    font-weight: 700;
+    font-weight: 800;
+    letter-spacing: -0.02em;
   }
 
   button,

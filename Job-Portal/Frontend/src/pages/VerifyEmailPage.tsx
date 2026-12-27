@@ -152,15 +152,16 @@ export default function VerifyEmailPage() {
   }
 
   return (
-    <AuthShell>
-      <div className="rounded-card border border-border bg-surface p-8 shadow-soft sm:p-10">
-        <p className="text-sm font-bold uppercase tracking-[0.1em] text-accent-text">
-          Email verification
-        </p>
-        <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-text">
+    <AuthShell
+      badge="Almost there"
+      heading="Verify your email address."
+      subheading="Enter the 6-digit code we sent to your inbox to activate your RozgarHub account."
+    >
+      <div className="py-2 sm:p-4">
+        <h2 className="text-3xl font-extrabold tracking-tight text-text">
           Verify your email
         </h2>
-        <p className="mt-3 text-sm leading-6 text-muted">
+        <p className="mt-2 text-sm leading-6 text-muted">
           Enter the 6-digit code sent to your email address. Codes expire in 10
           minutes.
         </p>
@@ -174,7 +175,7 @@ export default function VerifyEmailPage() {
         {infoMessage && (
           <p
             role="status"
-            className="mt-6 rounded-control border border-border bg-page p-4 text-sm text-text"
+            className="mt-6 rounded-[14px] border border-border bg-surface p-4 text-sm font-medium text-text"
           >
             {infoMessage}
           </p>
@@ -214,12 +215,12 @@ export default function VerifyEmailPage() {
             }}
           />
 
-          <Button type="submit" className="w-full" loading={isSubmitting}>
-            Verify email
+          <Button type="submit" size="lg" className="w-full" loading={isSubmitting}>
+            Verify email →
           </Button>
         </form>
 
-        <div className="mt-6 text-center">
+        <div className="mt-4 text-center">
           <Button
             type="button"
             variant="secondary"
@@ -236,9 +237,9 @@ export default function VerifyEmailPage() {
           Back to{' '}
           <Link
             to="/login"
-            className="font-semibold text-accent-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+            className="font-bold text-text underline decoration-accent decoration-2 underline-offset-4 hover:text-accent-text"
           >
-            Login
+            Log in
           </Link>
         </p>
       </div>

@@ -1,4 +1,4 @@
-// Constrains page content to 1120 pixels and adds responsive side padding.
+// Constrains page content to 1200 pixels and adds responsive side padding.
 import type { HTMLAttributes } from 'react'
 
 export type PageContainerProps = HTMLAttributes<HTMLDivElement>
@@ -9,7 +9,7 @@ export function PageContainer({
 }: PageContainerProps) {
   return (
     <div
-      className={`mx-auto w-full max-w-[1120px] px-6 ${className}`}
+      className={`mx-auto w-full max-w-[1200px] px-4 sm:px-6 ${className}`}
       {...props}
     />
   )

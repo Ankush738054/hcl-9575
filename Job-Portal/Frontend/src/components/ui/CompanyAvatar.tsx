@@ -1,4 +1,4 @@
-// Shows a company logo image with deterministic initials fallback on missing or failed loads.
+// Shows a company logo image with colorful square initials fallback matching RozgarHub references.
 import { useEffect, useState } from 'react'
 import { resolveApiUrl } from '../../utils/resolveApiUrl'
 
@@ -19,16 +19,16 @@ const avatarColors = [
 ]
 
 const sizeClasses: Record<NonNullable<CompanyAvatarProps['size']>, string> = {
-  sm: 'size-10 text-xs',
-  md: 'size-12 text-sm',
-  lg: 'size-14 text-base',
+  sm: 'size-10 rounded-[11px] text-xs',
+  md: 'size-12 rounded-[14px] text-sm',
+  lg: 'size-14 rounded-[16px] text-base',
 }
 
 function getInitials(companyName: string): string {
   const words = companyName.trim().split(/\s+/).filter(Boolean)
 
   if (words.length === 0) {
-    return 'JP'
+    return 'RH'
   }
 
   if (words.length === 1) {
@@ -70,7 +70,7 @@ export function CompanyAvatar({
       <img
         src={resolvedUrl}
         alt={`${companyName || 'Company'} logo`}
-        className={`shrink-0 rounded-control border border-border bg-surface object-cover ${sizeClasses[size]} ${className}`}
+        className={`shrink-0 border border-border bg-surface object-cover ${sizeClasses[size]} ${className}`}
         onError={() => setFailedUrl(resolvedUrl)}
       />
     )
@@ -80,7 +80,7 @@ export function CompanyAvatar({
     <span
       role="img"
       aria-label={`${companyName || 'Company'} logo`}
-      className={`inline-grid shrink-0 place-items-center rounded-control font-bold ${avatarColors[getColorIndex(companyName)]} ${sizeClasses[size]} ${className}`}
+      className={`inline-grid shrink-0 place-items-center font-extrabold tracking-tight ${avatarColors[getColorIndex(companyName)]} ${sizeClasses[size]} ${className}`}
     >
       {getInitials(companyName)}
     </span>

@@ -307,10 +307,10 @@ export default function AdminDashboardPage() {
   return (
     <PageContainer className="py-10 sm:py-14">
       <header className="mb-8">
-        <p className="text-sm font-bold uppercase tracking-[0.1em] text-accent-text">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
           Platform administration
         </p>
-        <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-text sm:text-4xl">
+        <h1 className="mt-1.5 text-3xl font-extrabold tracking-tight text-text sm:text-4xl">
           Admin dashboard
         </h1>
       </header>
@@ -319,7 +319,7 @@ export default function AdminDashboardPage() {
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <h2
             id="platform-stats-heading"
-            className="text-xl font-bold text-text"
+            className="text-xl font-extrabold tracking-tight text-text"
           >
             Platform statistics
           </h2>
@@ -341,8 +341,8 @@ export default function AdminDashboardPage() {
                 key={key}
                 className="space-y-3 hover:border-border hover:shadow-none"
               >
-                <div className="h-4 w-2/3 animate-pulse rounded bg-border" />
-                <div className="h-8 w-1/3 animate-pulse rounded bg-border/60" />
+                <div className="h-4 w-2/3 animate-pulse rounded-pill bg-surface-muted" />
+                <div className="h-8 w-1/3 animate-pulse rounded-pill bg-surface-muted/70" />
               </Card>
             ))}
           </div>
@@ -361,17 +361,35 @@ export default function AdminDashboardPage() {
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {STAT_CARDS.map(({ key, label }) => (
-              <Card
-                key={key}
-                className="hover:border-border hover:shadow-none"
-              >
-                <p className="text-sm font-medium text-muted">{label}</p>
-                <p className="mt-3 text-3xl font-extrabold tracking-tight text-text">
-                  {new Intl.NumberFormat().format(statsState.data[key])}
-                </p>
-              </Card>
-            ))}
+            {STAT_CARDS.map(({ key, label }, index) => {
+              const styleClass =
+                index === 0
+                  ? 'dark-bento-glow border border-ink-border text-ink-fg'
+                  : index === 4
+                    ? 'bg-accent text-accent-fg'
+                    : index === 7
+                      ? 'bg-lavender text-lavender-ink'
+                      : 'border border-border bg-surface text-text'
+              const labelClass =
+                index === 0
+                  ? 'text-ink-muted'
+                  : index === 4
+                    ? 'text-white/80'
+                    : index === 7
+                      ? 'text-lavender-ink/75'
+                      : 'text-muted'
+
+              return (
+                <div key={key} className={`rounded-card p-6 ${styleClass}`}>
+                  <p className={`text-xs font-bold uppercase tracking-[0.08em] ${labelClass}`}>
+                    {label}
+                  </p>
+                  <p className="mt-3 text-4xl font-extrabold tracking-tight tabular-nums">
+                    {new Intl.NumberFormat().format(statsState.data[key])}
+                  </p>
+                </div>
+              )
+            })}
           </div>
         )}
       </section>

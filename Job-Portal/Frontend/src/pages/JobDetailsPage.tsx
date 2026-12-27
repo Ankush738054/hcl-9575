@@ -1,6 +1,6 @@
-// Loads job details and renders the shared application action.
+// Loads job details with breadcrumb navigation and dark salary sidebar action.
 import { useEffect, useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toApiError } from '../api/client'
 import { getJobById } from '../api/jobs'
@@ -74,20 +74,22 @@ export default function JobDetailsPage() {
 
   if (!isCurrentRequest || pageState.status === 'loading') {
     return (
-      <PageContainer className="py-8 sm:py-12">
+      <PageContainer className="py-8 sm:py-10">
         <div className="mb-6">
           <Link
             to="/jobs"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-text"
           >
-            <ArrowLeft aria-hidden="true" size={16} />
+            <ArrowLeft aria-hidden="true" size={15} />
             Back to jobs
           </Link>
         </div>
-        <div className="space-y-6">
-          <SkeletonCard className="min-h-40" />
-          <SkeletonCard className="min-h-40" />
-          <SkeletonCard className="min-h-40" />
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="space-y-5">
+            <SkeletonCard className="min-h-40" />
+            <SkeletonCard className="min-h-48" />
+          </div>
+          <SkeletonCard className="min-h-56" />
         </div>
       </PageContainer>
     )
@@ -95,16 +97,7 @@ export default function JobDetailsPage() {
 
   if (pageState.status === 'not-found') {
     return (
-      <PageContainer className="py-8 sm:py-12">
-        <div className="mb-6">
-          <Link
-            to="/jobs"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <ArrowLeft aria-hidden="true" size={16} />
-            Back to jobs
-          </Link>
-        </div>
+      <PageContainer className="py-10 sm:py-14">
         <EmptyState
           icon={<ArrowLeft aria-hidden="true" size={20} />}
           title="Job not found"
@@ -125,16 +118,7 @@ export default function JobDetailsPage() {
 
   if (pageState.status === 'error') {
     return (
-      <PageContainer className="py-8 sm:py-12">
-        <div className="mb-6">
-          <Link
-            to="/jobs"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <ArrowLeft aria-hidden="true" size={16} />
-            Back to jobs
-          </Link>
-        </div>
+      <PageContainer className="py-10 sm:py-14">
         <div className="max-w-2xl space-y-4">
           <ErrorMessage
             title="Could not load job"
@@ -152,22 +136,27 @@ export default function JobDetailsPage() {
   }
 
   return (
-    <PageContainer className="pb-28 pt-8 sm:py-12">
-      <div className="mb-6">
-        <Link
-          to="/jobs"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-accent-text hover:underline focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          <ArrowLeft aria-hidden="true" size={16} />
-          Back to jobs
+    <PageContainer className="pb-16 pt-6 sm:py-10">
+      <nav
+        aria-label="Breadcrumb"
+        className="mb-5 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-muted"
+      >
+        <Link to="/jobs" className="transition-colors hover:text-text">
+          Jobs
         </Link>
-      </div>
+        <ChevronRight aria-hidden="true" size={14} />
+        <span className="truncate text-text">{pageState.job.title}</span>
+      </nav>
+
       <JobDetailView
+        variant="full"
         job={pageState.job}
         actionSlot={
           <JobApplyAction
             key={pageState.job.id}
             job={pageState.job}
+            tone="dark"
+            layout="stacked"
             saved={isCandidate ? savedIds.has(pageState.job.id) : undefined}
             saving={isCandidate ? pendingIds.has(pageState.job.id) : undefined}
             onToggleSave={

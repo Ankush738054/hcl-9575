@@ -1,4 +1,5 @@
 // Provides role-aware application actions, prior-application checks, resume selection, and submission.
+import { ArrowRight, Bookmark } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { applyToJob, getMyApplications } from '../../api/applications'
@@ -43,6 +44,8 @@ type JobApplyActionProps = {
   saved?: boolean
   saving?: boolean
   onToggleSave?: () => void
+  tone?: 'light' | 'dark'
+  layout?: 'inline' | 'stacked'
 }
 
 function isPastDeadline(deadline: string | null): boolean {
@@ -65,6 +68,8 @@ export function JobApplyAction({
   saved,
   saving,
   onToggleSave,
+  tone = 'light',
+  layout = 'inline',
 }: JobApplyActionProps) {
   const location = useLocation()
   const navigate = useNavigate()
@@ -323,18 +328,29 @@ export function JobApplyAction({
     resumeState.resumes.length > 0 &&
     Boolean(selectedResumeId)
 
+  const isDarkTone = tone === 'dark'
+  const isStacked = layout === 'stacked'
+  const primaryVariant = isDarkTone ? 'accent' : 'primary'
+  const fullWidthClass = isStacked ? 'w-full' : ''
+
   let action: ReactNode = null
 
   if (!isAuthenticated) {
     action = (
-      <Button type="button" onClick={handleApplyAction}>
+      <Button
+        type="button"
+        variant={primaryVariant}
+        className={fullWidthClass}
+        onClick={handleApplyAction}
+      >
         Login to apply
+        <ArrowRight aria-hidden="true" size={16} />
       </Button>
     )
   } else if (role === 'CANDIDATE') {
     if (currentCheck.status === 'checking') {
       action = (
-        <Button type="button" loading disabled>
+        <Button type="button" variant={primaryVariant} className={fullWidthClass} loading disabled>
           Checking application
         </Button>
       )
@@ -348,6 +364,7 @@ export function JobApplyAction({
           <Button
             type="button"
             variant="secondary"
+            className={fullWidthClass}
             onClick={() => setCheckRetry((count) => count + 1)}
           >
             Retry
@@ -356,8 +373,16 @@ export function JobApplyAction({
       )
     } else if (currentCheck.applicationStatus) {
       action = (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold text-text">Applied</span>
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-pill border px-4 py-2 ${
+            isDarkTone
+              ? 'border-white/15 bg-white/8 text-ink-fg'
+              : 'border-border bg-surface-muted/55 text-text'
+          }`}
+        >
+          <span className="text-xs font-bold uppercase tracking-wider opacity-80">
+            Status
+          </span>
           <StatusPill status={currentCheck.applicationStatus} />
         </div>
       )
@@ -365,10 +390,13 @@ export function JobApplyAction({
       action = (
         <Button
           type="button"
+          variant={primaryVariant}
+          className={fullWidthClass}
           disabled={applicationsClosed}
           onClick={handleApplyAction}
         >
           {applicationsClosed ? 'Applications closed' : 'Apply now'}
+          {!applicationsClosed && <ArrowRight aria-hidden="true" size={16} />}
         </Button>
       )
     }
@@ -378,27 +406,64 @@ export function JobApplyAction({
     return null
   }
 
-  const actionWithBookmark =
+  const savePillButton =
     role === 'CANDIDATE' && onToggleSave ? (
-      <div className="flex items-center gap-2">
+      isStacked ? (
+        <button
+          type="button"
+          disabled={saving}
+          onClick={onToggleSave}
+          className={`inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-pill border px-5 text-sm font-semibold transition-colors disabled:opacity-60 ${
+            isDarkTone
+              ? saved
+                ? 'border-accent-light bg-accent/20 text-accent-light'
+                : 'border-ink-border bg-transparent text-ink-fg hover:border-ink-fg/50'
+              : saved
+                ? 'border-ink bg-surface-muted text-text'
+                : 'border-border bg-surface text-text hover:border-text/40 hover:bg-surface-muted/60'
+          }`}
+        >
+          <Bookmark
+            aria-hidden="true"
+            size={15}
+            fill={saved ? 'currentColor' : 'none'}
+          />
+          {saved ? 'Saved' : 'Save job'}
+        </button>
+      ) : (
         <BookmarkButton
           saved={saved ?? false}
           loading={saving ?? false}
           jobTitle={job.title}
           onToggle={onToggleSave}
         />
-        {action}
-      </div>
-    ) : (
-      action
-    )
+      )
+    ) : null
+
+  const actionWithBookmark = isStacked ? (
+    <div className="flex w-full flex-col gap-2.5">
+      {action}
+      {savePillButton}
+    </div>
+  ) : savePillButton ? (
+    <div className="flex items-center gap-2">
+      {action}
+      {savePillButton}
+    </div>
+  ) : (
+    action
+  )
 
   return (
     <>
-      <div className="hidden shrink-0 sm:block">{actionWithBookmark}</div>
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:hidden">
-        <div className="mx-auto w-full max-w-[1120px]">{actionWithBookmark}</div>
+      <div className={isStacked ? 'w-full' : 'hidden shrink-0 sm:block'}>
+        {actionWithBookmark}
       </div>
+      {!isStacked && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-md sm:hidden">
+          <div className="mx-auto w-full max-w-[1200px]">{actionWithBookmark}</div>
+        </div>
+      )}
       <Modal
         open={isApplyModalOpen}
         title="Apply for this job"

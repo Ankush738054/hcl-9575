@@ -279,7 +279,7 @@ export function MyResumesSection() {
                 <Button
                   type="button"
                   size="sm"
-                  variant="secondary"
+                  variant="accent"
                   onClick={() => setAnalyzeTarget(resume)}
                 >
                   <Sparkles aria-hidden="true" size={15} />

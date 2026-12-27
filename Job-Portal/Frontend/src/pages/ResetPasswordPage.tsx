@@ -103,15 +103,16 @@ export default function ResetPasswordPage() {
   ]
 
   return (
-    <AuthShell>
-      <div className="rounded-card border border-border bg-surface p-8 shadow-soft sm:p-10">
-        <p className="text-sm font-bold uppercase tracking-[0.1em] text-accent-text">
-          Account recovery
-        </p>
-        <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-text">
+    <AuthShell
+      badge="New password"
+      heading="Choose a strong new password."
+      subheading="Set a fresh password for your RozgarHub account and get back to your job search."
+    >
+      <div className="py-2 sm:p-4">
+        <h2 className="text-3xl font-extrabold tracking-tight text-text">
           Reset your password
         </h2>
-        <p className="mt-3 text-sm leading-6 text-muted">
+        <p className="mt-2 text-sm leading-6 text-muted">
           Choose a new password for your account.
         </p>
 
@@ -227,8 +228,8 @@ export default function ResetPasswordPage() {
                 </button>
               </div>
 
-              <Button type="submit" className="w-full" loading={isSubmitting}>
-                Reset password
+              <Button type="submit" size="lg" className="w-full" loading={isSubmitting}>
+                Reset password →
               </Button>
             </form>
           </>
@@ -238,9 +239,9 @@ export default function ResetPasswordPage() {
           Back to{' '}
           <Link
             to="/login"
-            className="font-semibold text-accent-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+            className="font-bold text-text underline decoration-accent decoration-2 underline-offset-4 hover:text-accent-text"
           >
-            Login
+            Log in
           </Link>
         </p>
       </div>

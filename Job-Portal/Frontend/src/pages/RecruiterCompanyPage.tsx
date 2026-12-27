@@ -1,6 +1,6 @@
 // Loads and edits the recruiter's personal profile, photo, company details, logo, and cover.
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { Trash2, Upload } from 'lucide-react'
+import { CheckCircle2, Globe, MapPin, Trash2, Upload } from 'lucide-react'
 import { getMyCompany, saveMyCompany } from '../api/company'
 import { toApiError } from '../api/client'
 import { deleteImage, uploadImage, validateImageFile } from '../api/images'
@@ -423,25 +423,45 @@ export default function RecruiterCompanyPage() {
     ? resolveApiUrl(`${coverUrl}?v=${coverVersion}`)
     : null
 
+  const companyCompletionItems = [
+    { label: 'Company name', done: Boolean(form.name.trim()) },
+    { label: 'Description', done: Boolean(description.trim()) },
+    { label: 'Location', done: Boolean(location.trim()) },
+    { label: 'Website URL', done: Boolean(website.trim()) },
+    { label: 'Company logo', done: Boolean(logoUrl) },
+    { label: 'Cover banner', done: Boolean(coverUrl) },
+    { label: 'Recruiter designation', done: Boolean(designation.trim()) },
+    { label: 'Recruiter photo', done: hasRecruiterPhoto },
+  ]
+  const companyCompletedCount = companyCompletionItems.filter(
+    (item) => item.done,
+  ).length
+  const companyCompletionPercent = Math.round(
+    (companyCompletedCount / companyCompletionItems.length) * 100,
+  )
+
   return (
-    <PageContainer className="py-10 sm:py-14">
-      <div className="mx-auto max-w-4xl">
+    <PageContainer className="py-10 sm:py-12">
+      <div className="mx-auto max-w-5xl space-y-6">
         <div>
-          <p className="text-sm font-bold uppercase tracking-[0.1em] text-accent-text">
-            Recruiter dashboard
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
+            Recruiter workspace
           </p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-text sm:text-4xl">
+          <h1 className="mt-1.5 text-3xl font-extrabold tracking-tight text-text sm:text-4xl">
             Profile &amp; company
           </h1>
+          <p className="mt-1.5 text-sm font-medium text-muted">
+            Manage your company branding and recruiter details shown to candidates.
+          </p>
         </div>
 
         {isLoading ? (
-          <div className="mt-8 space-y-4">
+          <div className="space-y-4">
             <SkeletonCard />
             <SkeletonCard />
           </div>
         ) : loadError ? (
-          <div className="mt-8 max-w-2xl space-y-4">
+          <div className="max-w-2xl space-y-4">
             <ErrorMessage
               title="Could not load profile"
               message={loadError}
@@ -454,107 +474,10 @@ export default function RecruiterCompanyPage() {
             </Button>
           </div>
         ) : (
-          <div className="mt-8 space-y-8">
-            <Card className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  {recruiterPhotoObjectUrl ? (
-                    <img
-                      src={recruiterPhotoObjectUrl}
-                      alt={`${recruiterName} photo`}
-                      className="size-16 shrink-0 rounded-pill border border-border object-cover"
-                    />
-                  ) : (
-                    <span
-                      aria-label={`${recruiterName} initials`}
-                      className="inline-grid size-16 shrink-0 place-items-center rounded-pill border border-border bg-accent-soft text-lg font-bold text-accent-text"
-                      role="img"
-                    >
-                      {getInitials(recruiterName)}
-                    </span>
-                  )}
-                  <div className="min-w-0">
-                    <h2 className="truncate text-lg font-bold text-text">
-                      {recruiterName}
-                    </h2>
-                    <p className="mt-1 truncate text-sm text-muted">
-                      {recruiterEmail}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <input
-                    ref={recruiterPhotoInputRef}
-                    type="file"
-                    accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-                    className="sr-only"
-                    disabled={uploadingRecruiterPhoto}
-                    onChange={(event) => void handleRecruiterPhotoUpload(event)}
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    loading={uploadingRecruiterPhoto}
-                    disabled={uploadingRecruiterPhoto}
-                    onClick={() => recruiterPhotoInputRef.current?.click()}
-                  >
-                    <Upload aria-hidden="true" size={14} />
-                    {hasRecruiterPhoto ? 'Change photo' : 'Upload photo'}
-                  </Button>
-                  {hasRecruiterPhoto && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="danger"
-                      disabled={uploadingRecruiterPhoto}
-                      onClick={() => void handleRecruiterPhotoDelete()}
-                    >
-                      <Trash2 aria-hidden="true" size={14} />
-                      Remove
-                    </Button>
-                  )}
-                </div>
-              </div>
-
-              {recruiterImageError && (
-                <ErrorMessage
-                  title="Photo update failed"
-                  message={recruiterImageError}
-                />
-              )}
-
-              <form
-                className="flex flex-col gap-3 sm:flex-row sm:items-end"
-                onSubmit={handleSaveDesignation}
-              >
-                <div className="flex-1">
-                  <Input
-                    id="recruiter-designation"
-                    label="Designation"
-                    maxLength={MAX_DESIGNATION_LENGTH}
-                    placeholder="e.g. Talent Acquisition Lead"
-                    value={designation}
-                    error={designationError || undefined}
-                    onChange={(event) => {
-                      setDesignation(event.target.value)
-                      setDesignationError('')
-                    }}
-                  />
-                </div>
-                <Button
-                  type="submit"
-                  size="sm"
-                  className="shrink-0"
-                  loading={savingDesignation}
-                >
-                  Save designation
-                </Button>
-              </form>
-            </Card>
-
+          <div className="space-y-6">
+            {/* Full-width Company Brand Hero Card */}
             <Card className="overflow-hidden p-0">
-              <div className="relative h-36 bg-accent-soft sm:h-44">
+              <div className="dark-bento-glow relative h-36 sm:h-44">
                 {resolvedCoverUrl && (
                   <img
                     src={resolvedCoverUrl}
@@ -603,23 +526,26 @@ export default function RecruiterCompanyPage() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-4 p-6">
-                <div className="flex items-center gap-4">
-                  <CompanyAvatar
-                    companyName={companyName}
-                    logoUrl={versionedLogoUrl}
-                    size="lg"
-                  />
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold uppercase tracking-wide text-muted">
-                      Company preview
-                    </p>
-                    <h2 className="mt-1 truncate text-lg font-bold text-text">
+              <div className="flex flex-wrap items-end justify-between gap-4 px-6 pb-6">
+                <div className="flex flex-wrap items-end gap-4">
+                  <div className="relative z-10 -mt-9 rounded-[18px] border-4 border-surface bg-surface shadow-soft">
+                    <CompanyAvatar
+                      companyName={companyName}
+                      logoUrl={versionedLogoUrl}
+                      size="lg"
+                      className="size-18 sm:size-20"
+                    />
+                  </div>
+                  <div className="min-w-0 pb-1">
+                    <h2 className="truncate text-xl font-extrabold tracking-tight text-text">
                       {companyName}
                     </h2>
+                    <p className="mt-0.5 truncate text-sm text-muted">
+                      {location.trim() || 'Add your company location below'}
+                    </p>
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 pb-1">
                   <input
                     ref={logoInputRef}
                     type="file"
@@ -659,10 +585,10 @@ export default function RecruiterCompanyPage() {
                   )}
                 </div>
               </div>
+
               {companyId === null && (
-                <p className="px-6 pb-4 text-xs text-muted">
-                  Save your company details first to upload a logo or cover
-                  image.
+                <p className="border-t border-border/70 bg-surface-muted/40 px-6 py-3 text-xs font-medium text-muted">
+                  Save your company details first to unlock logo and cover uploads.
                 </p>
               )}
               {companyImageError && (
@@ -675,98 +601,271 @@ export default function RecruiterCompanyPage() {
               )}
             </Card>
 
-            <form className="space-y-6" noValidate onSubmit={handleSave}>
-              {formError && (
-                <ErrorMessage
-                  title="Could not save company profile"
-                  message={formError}
-                />
-              )}
-
-              <fieldset disabled={isSaving} className="space-y-6">
-                <Card className="space-y-6">
-                  <h2 className="text-lg font-bold text-text">
-                    Company details
-                  </h2>
-
-                  <div>
-                    <Input
-                      id="company-name"
-                      label="Company name"
-                      maxLength={MAX_NAME_LENGTH}
-                      placeholder="Your company name"
-                      value={form.name}
-                      error={fieldErrors.name}
-                      onChange={(event) =>
-                        updateField('name', event.target.value)
-                      }
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
+              <div className="min-w-0 space-y-5">
+                {/* Company Details Form */}
+                <form className="space-y-5" noValidate onSubmit={handleSave}>
+                  {formError && (
+                    <ErrorMessage
+                      title="Could not save company profile"
+                      message={formError}
                     />
-                    <p className="mt-2 text-right text-xs text-muted">
-                      {form.name.length}/{MAX_NAME_LENGTH}
+                  )}
+
+                  <fieldset disabled={isSaving} className="space-y-5">
+                    <Card className="space-y-5">
+                      <div className="border-b border-border/70 pb-4">
+                        <h2 className="text-lg font-extrabold tracking-tight text-text">
+                          Company details
+                        </h2>
+                        <p className="mt-0.5 text-xs text-muted">
+                          Information displayed on your public job listings.
+                        </p>
+                      </div>
+
+                      <div>
+                        <Input
+                          id="company-name"
+                          label="Company name"
+                          maxLength={MAX_NAME_LENGTH}
+                          placeholder="e.g. RozgarHub Technologies"
+                          value={form.name}
+                          error={fieldErrors.name}
+                          onChange={(event) =>
+                            updateField('name', event.target.value)
+                          }
+                        />
+                        <p className="mt-1.5 text-right text-[11px] font-medium text-muted">
+                          {form.name.length}/{MAX_NAME_LENGTH}
+                        </p>
+                      </div>
+
+                      <div>
+                        <Textarea
+                          id="company-description"
+                          label="About the company"
+                          maxLength={MAX_DESCRIPTION_LENGTH}
+                          placeholder="Share what your team builds, your mission, and what makes it a great place to work."
+                          value={description}
+                          error={fieldErrors.description}
+                          onChange={(event) =>
+                            updateField('description', event.target.value)
+                          }
+                        />
+                        <p className="mt-1.5 text-right text-[11px] font-medium text-muted">
+                          {description.length}/{MAX_DESCRIPTION_LENGTH}
+                        </p>
+                      </div>
+
+                      <div className="space-y-4">
+                        <div className="flex items-start gap-3">
+                          <span className="mt-8 inline-grid size-10 shrink-0 place-items-center rounded-[12px] bg-pink-soft text-pink-text">
+                            <MapPin aria-hidden="true" size={17} />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <Input
+                              id="company-location"
+                              label="Headquarters / location"
+                              maxLength={MAX_LOCATION_LENGTH}
+                              placeholder="e.g. Bengaluru, India"
+                              value={location}
+                              error={fieldErrors.location}
+                              onChange={(event) =>
+                                updateField('location', event.target.value)
+                              }
+                            />
+                            <p className="mt-1.5 text-right text-[11px] font-medium text-muted">
+                              {location.length}/{MAX_LOCATION_LENGTH}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-start gap-3">
+                          <span className="mt-8 inline-grid size-10 shrink-0 place-items-center rounded-[12px] bg-accent-soft text-accent-text">
+                            <Globe aria-hidden="true" size={17} />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <Input
+                              id="company-website"
+                              label="Website"
+                              type="url"
+                              maxLength={MAX_WEBSITE_LENGTH}
+                              placeholder="https://example.com"
+                              value={website}
+                              error={fieldErrors.website}
+                              onChange={(event) =>
+                                updateField('website', event.target.value)
+                              }
+                            />
+                            <p className="mt-1.5 text-right text-[11px] font-medium text-muted">
+                              {website.length}/{MAX_WEBSITE_LENGTH}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </Card>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface px-6 py-4">
+                      <p className="text-xs font-medium text-muted">
+                        Changes reflect across all your open jobs.
+                      </p>
+                      <Button type="submit" loading={isSaving}>
+                        Save company profile
+                      </Button>
+                    </div>
+                  </fieldset>
+                </form>
+
+                {/* Recruiter Personal Profile Card */}
+                <Card className="space-y-5">
+                  <div className="border-b border-border/70 pb-4">
+                    <h2 className="text-lg font-extrabold tracking-tight text-text">
+                      Your recruiter profile
+                    </h2>
+                    <p className="mt-0.5 text-xs text-muted">
+                      Your personal photo and role title on the hiring team.
                     </p>
                   </div>
 
-                  <div>
-                    <Textarea
-                      id="company-description"
-                      label="Description"
-                      maxLength={MAX_DESCRIPTION_LENGTH}
-                      placeholder="Describe your company"
-                      value={description}
-                      error={fieldErrors.description}
-                      onChange={(event) =>
-                        updateField('description', event.target.value)
-                      }
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                      {recruiterPhotoObjectUrl ? (
+                        <img
+                          src={recruiterPhotoObjectUrl}
+                          alt={`${recruiterName} photo`}
+                          className="size-16 shrink-0 rounded-pill border border-border object-cover"
+                        />
+                      ) : (
+                        <span
+                          aria-label={`${recruiterName} initials`}
+                          className="inline-grid size-16 shrink-0 place-items-center rounded-pill bg-lavender text-lg font-extrabold text-lavender-ink"
+                          role="img"
+                        >
+                          {getInitials(recruiterName)}
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <h3 className="truncate text-base font-extrabold text-text">
+                          {recruiterName}
+                        </h3>
+                        <p className="mt-0.5 truncate text-xs font-medium text-muted">
+                          {recruiterEmail}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        ref={recruiterPhotoInputRef}
+                        type="file"
+                        accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                        className="sr-only"
+                        disabled={uploadingRecruiterPhoto}
+                        onChange={(event) => void handleRecruiterPhotoUpload(event)}
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        loading={uploadingRecruiterPhoto}
+                        disabled={uploadingRecruiterPhoto}
+                        onClick={() => recruiterPhotoInputRef.current?.click()}
+                      >
+                        <Upload aria-hidden="true" size={14} />
+                        {hasRecruiterPhoto ? 'Change photo' : 'Upload photo'}
+                      </Button>
+                      {hasRecruiterPhoto && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="danger"
+                          disabled={uploadingRecruiterPhoto}
+                          onClick={() => void handleRecruiterPhotoDelete()}
+                        >
+                          <Trash2 aria-hidden="true" size={14} />
+                          Remove
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+
+                  {recruiterImageError && (
+                    <ErrorMessage
+                      title="Photo update failed"
+                      message={recruiterImageError}
                     />
-                    <p className="mt-2 text-right text-xs text-muted">
-                      {description.length}/{MAX_DESCRIPTION_LENGTH}
-                    </p>
-                  </div>
+                  )}
 
-                  <div className="grid gap-5 md:grid-cols-2">
-                    <div>
+                  <form
+                    className="flex flex-col gap-3 border-t border-border/70 pt-5 sm:flex-row sm:items-end"
+                    onSubmit={handleSaveDesignation}
+                  >
+                    <div className="flex-1">
                       <Input
-                        id="company-website"
-                        label="Website"
-                        type="url"
-                        maxLength={MAX_WEBSITE_LENGTH}
-                        placeholder="https://example.com"
-                        value={website}
-                        error={fieldErrors.website}
-                        onChange={(event) =>
-                          updateField('website', event.target.value)
-                        }
+                        id="recruiter-designation"
+                        label="Designation"
+                        maxLength={MAX_DESIGNATION_LENGTH}
+                        placeholder="e.g. Talent Acquisition Lead"
+                        value={designation}
+                        error={designationError || undefined}
+                        onChange={(event) => {
+                          setDesignation(event.target.value)
+                          setDesignationError('')
+                        }}
                       />
-                      <p className="mt-2 text-right text-xs text-muted">
-                        {website.length}/{MAX_WEBSITE_LENGTH}
-                      </p>
                     </div>
-                    <div>
-                      <Input
-                        id="company-location"
-                        label="Location"
-                        maxLength={MAX_LOCATION_LENGTH}
-                        placeholder="City, country"
-                        value={location}
-                        error={fieldErrors.location}
-                        onChange={(event) =>
-                          updateField('location', event.target.value)
-                        }
-                      />
-                      <p className="mt-2 text-right text-xs text-muted">
-                        {location.length}/{MAX_LOCATION_LENGTH}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex justify-end">
-                    <Button type="submit" loading={isSaving}>
-                      Save company profile
+                    <Button
+                      type="submit"
+                      variant="secondary"
+                      className="h-12 shrink-0"
+                      loading={savingDesignation}
+                    >
+                      Save designation
                     </Button>
-                  </div>
+                  </form>
                 </Card>
-              </fieldset>
-            </form>
+              </div>
+
+              {/* Right sticky completion checklist */}
+              <aside className="space-y-4 lg:sticky lg:top-24">
+                <div className="dark-bento-glow rounded-card border border-ink-border p-6 text-ink-fg shadow-soft">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-muted">
+                    Company setup
+                  </p>
+                  <p className="mt-2 text-4xl font-extrabold leading-none tracking-tight">
+                    {companyCompletionPercent}%
+                  </p>
+                  <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-white/15">
+                    <div
+                      className="h-full rounded-full bg-accent-light transition-all duration-300"
+                      style={{ width: `${companyCompletionPercent}%` }}
+                    />
+                  </div>
+                  <ul className="mt-5 space-y-2">
+                    {companyCompletionItems.map((item) => (
+                      <li
+                        key={item.label}
+                        className={`flex items-center gap-2 text-xs font-medium ${
+                          item.done ? 'text-ink-fg' : 'text-ink-muted'
+                        }`}
+                      >
+                        <CheckCircle2
+                          aria-hidden="true"
+                          size={14}
+                          className={
+                            item.done ? 'text-accent-light' : 'opacity-35'
+                          }
+                        />
+                        <span
+                          className={item.done ? 'line-through opacity-75' : ''}
+                        >
+                          {item.label}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </aside>
+            </div>
           </div>
         )}
       </div>

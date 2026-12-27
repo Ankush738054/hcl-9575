@@ -1,5 +1,5 @@
-// Displays a selectable job summary without save or bookmark controls.
-import { MapPin } from 'lucide-react'
+// Displays a rounded job summary card with bold selected state and optional bookmark control.
+import { BriefcaseBusiness, MapPin } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import type { JobType } from '../../types/enums'
 import type { JobResponse } from '../../types/job'
@@ -17,6 +17,7 @@ type JobDataProps = {
   saved?: boolean
   saving?: boolean
   onToggleSave?: () => void
+  compact?: boolean
 }
 
 type JobPreviewProps = {
@@ -29,6 +30,7 @@ type JobPreviewProps = {
   postedAt?: string
   selected?: boolean
   onClick?: () => void
+  compact?: boolean
 }
 
 export type JobCardProps = JobDataProps | JobPreviewProps
@@ -46,6 +48,14 @@ function isPastDeadline(deadline: string | null): boolean {
   ].join('-')
 
   return deadline < todayString
+}
+
+function formatJobType(jobType: JobType): string {
+  return jobType
+    .toLowerCase()
+    .split('_')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join('-')
 }
 
 export function JobCard(props: JobCardProps) {
@@ -73,13 +83,13 @@ export function JobCard(props: JobCardProps) {
           postedAt: props.postedAt ?? '2d ago',
         }
   const selected = props.selected ?? false
+  const compact = props.compact ?? false
   const closed =
     details.job?.status === 'CLOSED' ||
     isPastDeadline(details.job?.deadline ?? null)
   const job = details.job
   const handleClick =
-    props.onClick ??
-    (job ? () => navigate(`/jobs/${job.id}`) : undefined)
+    props.onClick ?? (job ? () => navigate(`/jobs/${job.id}`) : undefined)
   const showBookmark = 'job' in props && typeof props.onToggleSave === 'function'
 
   const cardButton = (
@@ -87,59 +97,64 @@ export function JobCard(props: JobCardProps) {
       type="button"
       aria-current={selected ? 'true' : undefined}
       aria-pressed={props.selected === undefined ? undefined : selected}
-      className={`group relative flex w-full flex-col overflow-hidden rounded-card border bg-surface p-6 text-left transition-[background-color,border-color,color] duration-150 hover:-translate-y-0.5 hover:border-accent hover:shadow-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${selected ? 'border-accent' : 'border-border'}`}
+      className={`group relative flex w-full cursor-pointer flex-col overflow-hidden rounded-card border bg-surface p-5 text-left transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+        selected
+          ? 'border-[1.5px] border-accent shadow-soft'
+          : 'border-border hover:border-text/35 hover:shadow-soft'
+      }`}
       onClick={handleClick}
     >
-      {selected && (
-        <span
-          aria-hidden="true"
-          className="absolute inset-y-0 left-0 w-1 bg-accent"
-        />
-      )}
-      <div className={`flex w-full items-start gap-4 ${showBookmark ? 'pr-12' : ''}`}>
+      <div className={`flex w-full items-start gap-3.5 ${showBookmark ? 'pr-10' : ''}`}>
         <CompanyAvatar
           companyName={details.companyName}
           logoUrl={details.job?.companyLogoUrl}
         />
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-3">
-            <h3 className="line-clamp-2 text-base font-bold leading-6 text-text transition-colors duration-150 group-hover:text-accent-text">
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="line-clamp-2 text-[15px] font-extrabold leading-5 tracking-tight text-text transition-colors duration-150 group-hover:text-accent-text">
               {details.title}
             </h3>
             {closed && (
-              <span className="shrink-0 rounded-pill border border-border bg-page px-3 py-1 text-[10px] font-semibold text-muted">
+              <span className="shrink-0 rounded-pill bg-surface-muted px-2.5 py-0.5 text-[10px] font-bold text-muted">
                 Closed
               </span>
             )}
           </div>
-          <p className="mt-2 truncate text-sm font-medium text-muted">
+          <p className="mt-1 truncate text-xs font-medium text-muted">
             {details.companyName}
           </p>
+
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-muted">
+            <span className="inline-flex items-center gap-1">
+              <MapPin aria-hidden="true" size={12} />
+              {details.location}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <BriefcaseBusiness aria-hidden="true" size={12} />
+              {formatJobType(details.jobType)}
+            </span>
+          </div>
         </div>
       </div>
 
-      <div className="mt-6 flex w-full flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
-        <span className="inline-flex items-center gap-2">
-          <MapPin aria-hidden="true" size={16} />
-          {details.location}
-        </span>
-        <span className="rounded-pill border border-border bg-page px-4 py-2 text-xs font-semibold text-muted">
-          {details.jobType.replace(/_/g, ' ')}
-        </span>
-      </div>
+      {!compact && details.skills.length > 0 && (
+        <div className="mt-4 flex w-full flex-wrap gap-1.5 pl-15.5">
+          {details.skills.slice(0, 3).map((skill) => (
+            <SkillPill key={skill}>{skill}</SkillPill>
+          ))}
+          {details.skills.length > 3 && (
+            <SkillPill>{`+${details.skills.length - 3}`}</SkillPill>
+          )}
+        </div>
+      )}
 
-      <div className="mt-6 flex w-full flex-wrap items-center justify-between gap-4">
-        <span className="text-sm font-bold text-text">{details.salary}</span>
-        <span className="text-xs font-medium text-muted">{details.postedAt}</span>
-      </div>
-
-      <div className="mt-6 flex w-full flex-wrap gap-2">
-        {details.skills.slice(0, 3).map((skill) => (
-          <SkillPill key={skill}>{skill}</SkillPill>
-        ))}
-        {details.skills.length > 3 && (
-          <SkillPill>{`+${details.skills.length - 3}`}</SkillPill>
-        )}
+      <div className="mt-4 flex w-full items-center justify-between gap-3 pl-15.5">
+        <span className="text-sm font-extrabold tracking-tight text-text">
+          {details.salary}
+        </span>
+        <span className="shrink-0 text-[11px] font-medium text-muted">
+          {details.postedAt}
+        </span>
       </div>
     </button>
   )
@@ -156,7 +171,7 @@ export function JobCard(props: JobCardProps) {
         loading={props.saving ?? false}
         jobTitle={details.title}
         onToggle={props.onToggleSave}
-        className="absolute right-5 top-5 z-10"
+        className="absolute right-4 top-4 z-10"
       />
     </div>
   )

@@ -65,15 +65,16 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <AuthShell>
-      <div className="rounded-card border border-border bg-surface p-8 shadow-soft sm:p-10">
-        <p className="text-sm font-bold uppercase tracking-[0.1em] text-accent-text">
-          Account recovery
-        </p>
-        <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-text">
+    <AuthShell
+      badge="Account recovery"
+      heading="Reset your password quickly."
+      subheading="We will send a secure reset link to the email associated with your RozgarHub account."
+    >
+      <div className="py-2 sm:p-4">
+        <h2 className="text-3xl font-extrabold tracking-tight text-text">
           Forgot your password?
         </h2>
-        <p className="mt-3 text-sm leading-6 text-muted">
+        <p className="mt-2 text-sm leading-6 text-muted">
           Enter your email address and we&apos;ll send you a link to reset your
           password.
         </p>
@@ -87,7 +88,7 @@ export default function ForgotPasswordPage() {
         {infoMessage && (
           <p
             role="status"
-            className="mt-6 rounded-control border border-border bg-page p-4 text-sm text-text"
+            className="mt-6 rounded-[14px] border border-border bg-surface p-4 text-sm font-medium text-text"
           >
             {infoMessage}
           </p>
@@ -109,8 +110,8 @@ export default function ForgotPasswordPage() {
             }}
           />
 
-          <Button type="submit" className="w-full" loading={isSubmitting}>
-            Send reset link
+          <Button type="submit" size="lg" className="w-full" loading={isSubmitting}>
+            Send reset link →
           </Button>
         </form>
 
@@ -118,9 +119,9 @@ export default function ForgotPasswordPage() {
           Remembered your password?{' '}
           <Link
             to="/login"
-            className="font-semibold text-accent-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+            className="font-bold text-text underline decoration-accent decoration-2 underline-offset-4 hover:text-accent-text"
           >
-            Login
+            Log in
           </Link>
         </p>
       </div>

@@ -1,5 +1,6 @@
-// Provides a bordered, accessible dialog with Escape and backdrop dismissal.
+// Provides a rounded, accessible dialog with Escape and backdrop dismissal.
 import { useEffect, useId, useRef, type MouseEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 
 export type ModalProps = {
@@ -64,25 +65,25 @@ export function Modal({
     }
   }
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-overlay p-6"
+      className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-overlay p-4 backdrop-blur-sm sm:p-6"
       onMouseDown={handleBackdropClick}
     >
       <section
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         aria-modal="true"
-        className="w-full max-w-lg rounded-card border border-border bg-surface p-8"
+        className="w-full max-w-lg rounded-card border border-border bg-surface p-6 shadow-float sm:p-8"
         role="dialog"
       >
         <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 id={titleId} className="text-xl font-bold text-text">
+          <div className="min-w-0">
+            <h2 id={titleId} className="text-xl font-extrabold tracking-tight text-text">
               {title}
             </h2>
             {description && (
-              <p id={descriptionId} className="mt-2 text-sm leading-6 text-muted">
+              <p id={descriptionId} className="mt-1.5 text-sm leading-6 text-muted">
                 {description}
               </p>
             )}
@@ -91,14 +92,15 @@ export function Modal({
             ref={closeButtonRef}
             type="button"
             aria-label="Close dialog"
-            className="inline-grid size-10 shrink-0 place-items-center rounded-control border border-border text-muted transition-colors duration-150 hover:bg-page hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
+            className="inline-grid size-9 shrink-0 cursor-pointer place-items-center rounded-pill border border-border text-muted transition-colors duration-150 hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
             onClick={onClose}
           >
-            <X aria-hidden="true" size={18} />
+            <X aria-hidden="true" size={16} />
           </button>
         </div>
-        <div className="mt-8">{children}</div>
+        <div className="mt-6">{children}</div>
       </section>
-    </div>
+    </div>,
+    document.body,
   )
 }

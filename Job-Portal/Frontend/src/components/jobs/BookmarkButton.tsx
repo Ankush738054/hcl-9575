@@ -37,15 +37,15 @@ export function BookmarkButton({
       disabled={loading}
       title={saved ? 'Unsave job' : 'Save job'}
       onClick={handleClick}
-      className={`inline-grid size-10 shrink-0 place-items-center rounded-control border transition-[background-color,border-color,color,opacity] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-60 ${
+      className={`inline-grid size-9 shrink-0 cursor-pointer place-items-center rounded-pill border transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-60 ${
         saved
-          ? 'border-accent bg-accent-soft text-accent-text hover:bg-page'
-          : 'border-border bg-surface text-muted hover:border-accent hover:bg-page hover:text-accent-text'
+          ? 'border-accent bg-accent text-accent-fg hover:bg-accent-hover'
+          : 'border-transparent bg-transparent text-muted hover:border-border hover:bg-surface-muted/70 hover:text-text'
       } ${className}`}
     >
       <Bookmark
         aria-hidden="true"
-        size={18}
+        size={17}
         fill={saved ? 'currentColor' : 'none'}
       />
     </button>

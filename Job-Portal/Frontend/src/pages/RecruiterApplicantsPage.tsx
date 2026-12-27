@@ -1,10 +1,10 @@
 // Displays applicants for a recruiter-owned job and manages their application status.
-import { useEffect, useState } from 'react'
-import { BriefcaseBusiness, Download, Mail, Sparkles } from 'lucide-react'
+import { useEffect, useState, type MouseEvent } from 'react'
+import { BriefcaseBusiness, ChevronDown, ExternalLink, Mail, Sparkles } from 'lucide-react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { getJobApplicants, updateApplicantStatus } from '../api/recruiterApplicants'
 import { toApiError } from '../api/client'
-import { downloadApplicantResume } from '../api/resumes'
+import { openApplicantResume } from '../api/resumes'
 import { getJobById } from '../api/jobs'
 import { JobRankingPanel } from '../components/applications/JobRankingPanel'
 import { PageContainer } from '../components/layout/PageContainer'
@@ -94,6 +94,7 @@ function ApplicantCard({
   onUpdated: (applicant: RecruiterApplicantResponse) => void
   onConflict: (message: string) => void
 }) {
+  const [expanded, setExpanded] = useState(false)
   const [selectedStatus, setSelectedStatus] = useState<ApplicationStatus | ''>(
     '',
   )
@@ -102,34 +103,32 @@ function ApplicantCard({
   )
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
-  const [downloadingResume, setDownloadingResume] = useState(false)
-  const [downloadError, setDownloadError] = useState('')
+  const [openingResume, setOpeningResume] = useState(false)
+  const [resumeError, setResumeError] = useState('')
   const [confirmationStatus, setConfirmationStatus] =
     useState<ApplicationStatus | null>(null)
   const availableStatuses = NEXT_STATUSES[applicant.status]
 
-  async function handleDownloadResume() {
-    if (downloadingResume || applicant.resumeId === null) {
+  async function handleOpenResume(event: MouseEvent<HTMLButtonElement>) {
+    event.stopPropagation()
+    if (openingResume || applicant.resumeId === null) {
       return
     }
 
-    setDownloadingResume(true)
-    setDownloadError('')
+    setOpeningResume(true)
+    setResumeError('')
 
     try {
-      await downloadApplicantResume(
-        applicant.applicationId,
-        applicant.resumeFileName || 'resume.pdf',
-      )
+      await openApplicantResume(applicant.applicationId)
     } catch (error: unknown) {
       const apiError = toApiError(error)
-      setDownloadError(
+      setResumeError(
         apiError.status === 0
           ? 'Cannot reach the server. Please try again.'
           : apiError.message,
       )
     } finally {
-      setDownloadingResume(false)
+      setOpeningResume(false)
     }
   }
 
@@ -186,119 +185,156 @@ function ApplicantCard({
   }
 
   return (
-    <Card className="space-y-5 hover:border-border hover:shadow-none">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 items-center gap-3">
+    <Card
+      className={`overflow-hidden p-0 transition-all duration-150 ${
+        expanded ? 'border-accent/60 shadow-soft' : 'hover:border-text/30'
+      }`}
+    >
+      <div
+        role="button"
+        tabIndex={0}
+        aria-expanded={expanded}
+        onClick={() => setExpanded((open) => !open)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            setExpanded((open) => !open)
+          }
+        }}
+        className="flex cursor-pointer flex-col gap-4 p-5 transition-colors hover:bg-surface-muted/35 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div className="flex min-w-0 items-center gap-3.5">
           <CandidateAvatar
             applicationId={applicant.applicationId}
             candidateName={applicant.candidateName}
             hasPhoto={applicant.hasCandidatePhoto}
           />
           <div className="min-w-0">
-            <h2 className="break-words text-lg font-bold text-text">
+            <h2 className="truncate text-base font-extrabold tracking-tight text-text">
               {applicant.candidateName}
             </h2>
-            <p className="mt-1 flex items-center gap-2 break-all text-sm text-muted">
-              <Mail aria-hidden="true" className="shrink-0" size={15} />
-              {applicant.candidateEmail}
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-muted">
+              <span className="inline-flex items-center gap-1 break-all">
+                <Mail aria-hidden="true" className="shrink-0" size={13} />
+                {applicant.candidateEmail}
+              </span>
+              <span aria-hidden="true">·</span>
+              <time dateTime={applicant.appliedAt}>
+                Applied {formatAppliedAt(applicant.appliedAt)}
+              </time>
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+
+        <div className="flex shrink-0 flex-wrap items-center gap-2.5 sm:justify-end">
           {applicant.resumeId !== null && (
             <Button
               type="button"
               size="sm"
               variant="secondary"
-              loading={downloadingResume}
-              disabled={downloadingResume}
-              onClick={() => void handleDownloadResume()}
+              loading={openingResume}
+              disabled={openingResume}
+              onClick={(event) => void handleOpenResume(event)}
             >
-              <Download aria-hidden="true" size={15} />
-              Download resume
+              <ExternalLink aria-hidden="true" size={14} />
+              Open resume
             </Button>
           )}
           <Badge status={applicant.status} />
-          <time
-            className="text-sm text-muted"
-            dateTime={applicant.appliedAt}
+          <span
+            aria-hidden="true"
+            className="inline-grid size-8 shrink-0 place-items-center rounded-pill bg-surface-muted text-text transition-transform duration-200"
           >
-            Applied {formatAppliedAt(applicant.appliedAt)}
-          </time>
+            <ChevronDown
+              size={16}
+              className={`transition-transform duration-200 ${
+                expanded ? 'rotate-180' : ''
+              }`}
+            />
+          </span>
         </div>
       </div>
 
-      {downloadError && (
-        <ErrorMessage
-          title="Could not download resume"
-          message={downloadError}
-        />
+      {resumeError && (
+        <div className="border-t border-border/70 px-5 py-3">
+          <ErrorMessage
+            title="Could not open resume"
+            message={resumeError}
+          />
+        </div>
       )}
 
-      <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
-        <section>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
-            Cover note
-          </h3>
-          <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-text">
-            {applicant.coverNote || 'No cover note provided.'}
-          </p>
-        </section>
-        <section>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
-            Recruiter note
-          </h3>
-          <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-text">
-            {applicant.recruiterNote || 'No recruiter note yet.'}
-          </p>
-        </section>
-      </div>
-
-      {availableStatuses.length > 0 && (
-        <div className="space-y-4 border-t border-border pt-4">
-          {saveError && (
-            <ErrorMessage title="Could not update status" message={saveError} />
-          )}
-          <Textarea
-            label="Recruiter note"
-            value={recruiterNote}
-            maxLength={1000}
-            rows={3}
-            disabled={saving}
-            onChange={(event) => setRecruiterNote(event.target.value)}
-            placeholder="Add a note (optional)"
-          />
-          <p className="-mt-2 text-right text-xs text-muted">
-            {recruiterNote.length}/1000
-          </p>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-            <Select
-              label="Change status"
-              value={selectedStatus}
-              disabled={saving}
-              placeholder="Choose next status"
-              options={availableStatuses.map((status) => ({
-                value: status,
-                label: status.replace(/_/g, ' '),
-              }))}
-              onChange={(event) => {
-                const nextStatus = availableStatuses.find(
-                  (status) => status === event.target.value,
-                )
-                setSelectedStatus(nextStatus ?? '')
-              }}
-            />
-            <Button
-              type="button"
-              size="sm"
-              className="shrink-0"
-              disabled={!selectedStatus || saving}
-              loading={saving}
-              onClick={submitStatus}
-            >
-              Save status
-            </Button>
+      {expanded && (
+        <div className="space-y-5 border-t border-border bg-page/40 p-5 sm:p-6">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <section className="rounded-[16px] border border-border bg-surface p-4">
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.1em] text-muted">
+                Cover note
+              </h3>
+              <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-text">
+                {applicant.coverNote || 'No cover note provided.'}
+              </p>
+            </section>
+            <section className="rounded-[16px] border border-border bg-surface p-4">
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.1em] text-muted">
+                Recruiter note
+              </h3>
+              <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-text">
+                {applicant.recruiterNote || 'No recruiter note yet.'}
+              </p>
+            </section>
           </div>
+
+          {availableStatuses.length > 0 && (
+            <div className="space-y-4 rounded-[16px] border border-border bg-surface p-4 sm:p-5">
+              {saveError && (
+                <ErrorMessage title="Could not update status" message={saveError} />
+              )}
+              <div>
+                <Textarea
+                  label="Recruiter note"
+                  value={recruiterNote}
+                  maxLength={1000}
+                  rows={3}
+                  disabled={saving}
+                  onChange={(event) => setRecruiterNote(event.target.value)}
+                  placeholder="Add an internal note (optional)"
+                />
+                <p className="mt-1.5 text-right text-[11px] font-medium text-muted">
+                  {recruiterNote.length}/1000
+                </p>
+              </div>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                <div className="flex-1">
+                  <Select
+                    label="Change status"
+                    value={selectedStatus}
+                    disabled={saving}
+                    placeholder="Choose next status"
+                    options={availableStatuses.map((status) => ({
+                      value: status,
+                      label: status.replace(/_/g, ' '),
+                    }))}
+                    onChange={(event) => {
+                      const nextStatus = availableStatuses.find(
+                        (status) => status === event.target.value,
+                      )
+                      setSelectedStatus(nextStatus ?? '')
+                    }}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  className="h-12 shrink-0"
+                  disabled={!selectedStatus || saving}
+                  loading={saving}
+                  onClick={submitStatus}
+                >
+                  Save status
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

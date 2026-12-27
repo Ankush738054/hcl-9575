@@ -121,13 +121,13 @@ export function ApplicationsOverTimeChart({
             <Line
               type="monotone"
               dataKey="count"
-              stroke="var(--accent)"
-              strokeWidth={2.5}
+              stroke="var(--text)"
+              strokeWidth={3}
               dot={false}
               activeDot={{
-                r: 5,
+                r: 6,
                 fill: 'var(--accent)',
-                stroke: 'var(--surface)',
+                stroke: 'var(--ink-surface)',
                 strokeWidth: 2,
               }}
             />

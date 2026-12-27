@@ -105,6 +105,35 @@ export async function downloadApplicantResume(
   await downloadPdf(`/applications/${applicationId}/resume`, fileName)
 }
 
+export async function openApplicantResume(
+  applicationId: number,
+): Promise<void> {
+  try {
+    const response = await client.get<Blob>(
+      `/applications/${applicationId}/resume`,
+      { responseType: 'blob' },
+    )
+    const pdfBlob =
+      response.data.type === 'application/pdf'
+        ? response.data
+        : new Blob([response.data], { type: 'application/pdf' })
+    const objectUrl = URL.createObjectURL(pdfBlob)
+    const opened = window.open(objectUrl, '_blank', 'noopener,noreferrer')
+    if (!opened) {
+      const link = document.createElement('a')
+      link.href = objectUrl
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+    }
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000)
+  } catch (error: unknown) {
+    throw await parseBlobApiError(error)
+  }
+}
+
 export async function analyzeResume(
   resumeId: number,
   request: ResumeAnalysisRequest,

@@ -239,13 +239,13 @@ export function NotificationBell() {
         aria-expanded={isOpen}
         title="Notifications"
         onClick={handleToggle}
-        className="relative inline-grid size-12 shrink-0 place-items-center rounded-control border border-border bg-surface text-muted transition-[background-color,border-color,color] duration-150 hover:bg-page hover:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+        className="relative inline-grid size-10 shrink-0 cursor-pointer place-items-center rounded-pill border border-border bg-surface text-text transition-colors duration-150 hover:border-text/40 hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
-        <Bell aria-hidden="true" size={20} />
+        <Bell aria-hidden="true" size={17} />
         {unreadCount > 0 && (
           <span
             aria-hidden="true"
-            className="absolute -right-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-pill bg-accent px-1.5 py-0.5 text-[11px] font-bold leading-none text-accent-fg"
+            className="absolute -right-0.5 -top-0.5 inline-flex min-w-4.5 items-center justify-center rounded-pill bg-pink px-1 py-0.5 text-[10px] font-extrabold leading-none text-pink-ink"
           >
             {badgeLabel}
           </span>
@@ -256,7 +256,7 @@ export function NotificationBell() {
         <div
           role="menu"
           aria-label="Recent notifications"
-          className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-card border border-border bg-surface shadow-soft"
+          className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-card border border-border bg-surface shadow-float"
         >
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <h2 className="text-sm font-bold text-text">Notifications</h2>
