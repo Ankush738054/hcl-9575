@@ -78,6 +78,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/v1/recruiters/me/photo", "/api/v1/recruiters/me/company/logo", "/api/v1/recruiters/me/company/cover").hasRole("RECRUITER")
                         .requestMatchers(HttpMethod.GET, "/api/v1/recruiters/me/photo").hasRole("RECRUITER")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/recruiters/me/photo", "/api/v1/recruiters/me/company/logo", "/api/v1/recruiters/me/company/cover").hasRole("RECRUITER")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/recruiter/stats").hasRole("RECRUITER")
                         .requestMatchers("/api/v1/recruiters/**","/api/v1/recruiter/**").hasRole("RECRUITER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/jobs").hasRole("RECRUITER")
                         .requestMatchers(HttpMethod.PUT,"/api/v1/jobs/*").hasRole("RECRUITER")

@@ -1,5 +1,7 @@
 package org.hcl.backend.repository;
 
+import org.hcl.backend.dto.ApplicationStatusCount;
+import org.hcl.backend.dto.DailyApplicationCount;
 import org.hcl.backend.dto.JobApplicationCount;
 import org.hcl.backend.entity.Application;
 import org.hcl.backend.entity.Job;
@@ -11,6 +13,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface ApplicationRepository extends JpaRepository<Application, Long> {
@@ -31,4 +34,24 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
     Page<Application> findByJobId(Long jobId, Pageable pageable);
     @EntityGraph(attributePaths = {"candidate", "resume"})
     List<Application> findByJobId(Long jobId);
+
+    @Query("""
+        SELECT new org.hcl.backend.dto.ApplicationStatusCount(a.status, COUNT(a))
+        FROM Application a
+        WHERE a.job.company.id = :companyId
+        GROUP BY a.status
+        """)
+    List<ApplicationStatusCount> countByStatusForCompany(@Param("companyId") Long companyId);
+
+    @Query("""
+        SELECT new org.hcl.backend.dto.DailyApplicationCount(CAST(a.appliedAt AS LocalDate), COUNT(a))
+        FROM Application a
+        WHERE a.job.company.id = :companyId
+          AND a.appliedAt >= :startDateTime
+        GROUP BY CAST(a.appliedAt AS LocalDate)
+        ORDER BY CAST(a.appliedAt AS LocalDate) ASC
+        """)
+    List<DailyApplicationCount> countByDateForCompanySince(
+            @Param("companyId") Long companyId,
+            @Param("startDateTime") LocalDateTime startDateTime);
 }
